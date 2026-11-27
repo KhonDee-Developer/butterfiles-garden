@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Butterflies Garden - Three.js Hero</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      overflow: hidden;
+      background: #67c5f3;
+      font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* UI มุมบนซ้าย */
+    .credits-ui {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+    }
+
+    .credits-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #133b5c;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(15, 76, 117, 0.16);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .credits-toggle:hover {
+      background: rgba(255, 255, 255, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .credits-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .credits-panel {
+      margin-top: 8px;
+      width: min(290px, calc(100vw - 32px));
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(15, 44, 72, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f4fbff;
+      box-shadow: 0 12px 28px rgba(9, 31, 53, 0.28);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .credits-panel.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .credits-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .credits-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffe95c;
+    }
+
+    .credits-close {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .credits-close:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .credits-desc {
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: rgba(244, 251, 255, 0.9);
+      margin-bottom: 10px;
+    }
+
+    .credits-list {
+      list-style: none;
+      font-size: 0.76rem;
+      line-height: 1.6;
+      color: #d6eefc;
+    }
+
+    .credits-list strong {
+      color: #ffffff;
+    }
+
+    /* ตัวนับเวลามุมบนขวา */
+    .timer-ui {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #133b5c;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(15, 76, 117, 0.16);
+      pointer-events: none;
+    }
+
+    .timer-value {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 24px;
+    }
+
+    .hero-title {
+      font-size: clamp(3.2rem, 8vw, 6.5rem);
+      line-height: 0.98;
+      font-weight: 800;
+      color: #ffe95c;
+      text-shadow:
+        0 4px 0 #e5a918,
+        0 10px 24px rgba(15, 76, 117, 0.28);
+      letter-spacing: -0.02em;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- UI มุมบนซ้ายสำหรับข้อมูลการจัดทำ -->
+  <div class="credits-ui">
+    <button
+      id="creditsToggle"
+      class="credits-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="creditsPanel"
+    >
+      <span>ℹ</span>
+      <span>ข้อมูลการจัดทำ</span>
+    </button>
+
+    <aside id="creditsPanel" class="credits-panel" aria-hidden="true">
+      <div class="credits-header">
+        <span class="credits-title">ข้อมูลการจัดทำ</span>
+        <button id="creditsClose" class="credits-close" type="button" aria-label="ปิดข้อมูลการจัดทำ">✕</button>
+      </div>
+      <p class="credits-desc">
+        หน้า 3D Hero Section ธีม Butterflies Garden สร้างด้วย WebGL และอัปเดตโมเดลผีเสื้อเพิ่มเติม
+      </p>
+      <ul class="credits-list">
+        <li><strong>แรงบันดาลใจ:</strong> SITHUB (3D Butterfly Hero Section)</li>
+        <li><strong>เทคโนโลยี:</strong> Three.js, HTML5 Canvas, CSS</li>
+        <li><strong>จำนวนผีเสื้อ:</strong> <span id="butterflyCount">-</span> ตัว</li>
+      </ul>
+    </aside>
+  </div>
+
+  <!-- ตัวนับเวลามุมบนขวา -->
+  <div class="timer-ui" aria-label="ตัวนับเวลา">
+    <span>⏱</span>
+    <span id="timerDisplay" class="timer-value">00:00</span>
+  </div>
+
+  <main class="hero-content">
+    <h1 class="hero-title">Butterflies<br />Garden</h1>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // จัดการเปิด-ปิด UI ข้อมูลการจัดทำ
+    const creditsToggle = document.getElementById('creditsToggle');
+    const creditsPanel = document.getElementById('creditsPanel');
+    const creditsClose = document.getElementById('creditsClose');
+
+    function setCreditsOpen(isOpen) {
+      creditsToggle.setAttribute('aria-expanded', String(isOpen));
+      creditsPanel.setAttribute('aria-hidden', String(!isOpen));
+      creditsPanel.classList.toggle('is-open', isOpen);
+    }
+
+    creditsToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const expanded = creditsToggle.getAttribute('aria-expanded') === 'true';
+      setCreditsOpen(!expanded);
+    });
+
+    creditsClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCreditsOpen(false);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!creditsPanel.contains(e.target) && !creditsToggle.contains(e.target)) {
+        setCreditsOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        setCreditsOpen(false);
+      }
+    });
+
+    // จัดการตัวนับเวลาบนขวา (MM:SS)
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startTime = performance.now();
+
+    function updateTimer(now) {
+      const totalSeconds = Math.floor((now - startTime) / 1000);
+      const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const seconds = String(totalSeconds % 60).padStart(2, '0');
+      if (timerDisplay) {
+        timerDisplay.textContent = `${minutes}:${seconds}`;
+      }
+    }
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x67c5f3, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      200
+    );
+    camera.position.set(0, 0, 28);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x67c5f3, 1);
+    container.appendChild(renderer.domElement);
+
+    // แสงสว่างในฉาก
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.45);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffdf5, 1.15);
+    dirLight.position.set(15, 25, 20);
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x9be7ff, 0.55);
+    rimLight.position.set(-15, -10, -15);
+    scene.add(rimLight);
+
+    // วาดลายปีกผีเสื้อลงบน Canvas 512x512
+    function createWingTexture(primaryColor, secondaryColor, spotColor) {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createRadialGradient(50, 230, 20, 240, 240, 430);
+      grad.addColorStop(0, secondaryColor);
+      grad.addColorStop(0.55, primaryColor);
+      grad.addColorStop(1, '#1a2234');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(20, 26, 40, 0.38)';
+      ctx.lineWidth = 3;
+      const veinTargets = [
+        [450, 90],
+        [475, 175],
+        [435, 245],
+        [390, 355],
+        [295, 445],
+        [185, 465]
+      ];
+      veinTargets.forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.moveTo(20, 220);
+        ctx.quadraticCurveTo(210, 195, tx, ty);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      ctx.strokeStyle = '#181f2f';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(9, 9, size - 18, size - 18);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      for (let i = 0; i < 14; i++) {
+        const t = i / 13;
+        const x = 110 + t * 340;
+        const y = 32 + Math.sin(t * Math.PI) * 18;
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const spots = [
+        { x: 340, y: 125, r: 34, ring: '#181f2f', inner: spotColor },
+        { x: 395, y: 185, r: 22, ring: '#181f2f', inner: spotColor },
+        { x: 310, y: 345, r: 28, ring: '#181f2f', inner: spotColor },
+        { x: 220, y: 395, r: 20, ring: '#181f2f', inner: spotColor }
+      ];
+
+      spots.forEach(({ x, y, r, ring, inner }) => {
+        ctx.fillStyle = ring;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = inner;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x - r * 0.16, y - r * 0.16, r * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createForewingGeometry() {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0.12);
+      shape.bezierCurveTo(0.45, 1.35, 2.05, 1.55, 2.35, 0.78);
+      shape.bezierCurveTo(2.52, 0.34, 1.95, -0.05, 0, -0.04);
+
+      const geo = new THREE.ShapeGeometry(shape, 24);
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const zArch = Math.sin((x / 2.4) * Math.PI) * 0.22 + Math.max(0, y) * 0.12;
+        pos.setZ(i, zArch);
+
+        const u = THREE.MathUtils.clamp(x / 2.45, 0, 1);
+        const v = THREE.MathUtils.clamp(0.52 + (y / 1.55) * 0.46, 0.5, 1);
+        uv.setXY(i, u, v);
+      }
+
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createHindwingGeometry() {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, -0.04);
+      shape.bezierCurveTo(1.35, -0.02, 2.05, -0.45, 1.72, -1.18);
+      shape.bezierCurveTo(1.42, -1.78, 0.48, -1.65, 0, -0.78);
+      shape.closePath();
+
+      const geo = new THREE.ShapeGeometry(shape, 20);
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const zArch = Math.sin((x / 1.9) * Math.PI) * 0.18 + Math.abs(Math.min(0, y)) * 0.08;
+        pos.setZ(i, zArch);
+
+        const u = THREE.MathUtils.clamp(x / 2.0, 0, 1);
+        const v = THREE.MathUtils.clamp(0.48 + (y / 1.75) * 0.46, 0.02, 0.5);
+        uv.setXY(i, u, v);
+      }
+
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const palettes = [
+      ['#ff9f1c', '#ffbf69', '#fff3b0'],
+      ['#ff4d8d', '#ff8fab', '#fff0f5'],
+      ['#3a86ff', '#48cae4', '#e0fbfc'],
+      ['#9b5de5', '#f15bb5', '#fee440'],
+      ['#fb5607', '#ffbe0b', '#ffffff'],
+      ['#06d6a0', '#4cc9f0', '#f8f9fa']
+    ];
+
+    const mats = palettes.map(([c1, c2, c3]) => {
+      const tex = createWingTexture(c1, c2, c3);
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        side: THREE.DoubleSide,
+        roughness: 0.35,
+        metalness: 0.05
+      });
+    });
+
+    const forewingGeo = createForewingGeometry();
+    const hindwingGeo = createHindwingGeometry();
+
+    const bodyGeo = new THREE.CapsuleGeometry(0.085, 1.15, 8, 12);
+    bodyGeo.rotateX(Math.PI / 2);
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: 0x1e2333,
+      roughness: 0.5
+    });
+
+    const antennaCurveL = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.04, 0.06, 0.56),
+      new THREE.Vector3(-0.24, 0.34, 0.88),
+      new THREE.Vector3(-0.42, 0.52, 1.08)
+    ]);
+    const antennaCurveR = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.04, 0.06, 0.56),
+      new THREE.Vector3(0.24, 0.34, 0.88),
+      new THREE.Vector3(0.42, 0.52, 1.08)
+    ]);
+    const antennaGeoL = new THREE.TubeGeometry(antennaCurveL, 12, 0.02, 6, false);
+    const antennaGeoR = new THREE.TubeGeometry(antennaCurveR, 12, 0.02, 6, false);
+
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    const N = isMobile ? 140 : 190;
+    const BX = 40;
+    const BY = 28;
+    const BZ = 16;
+
+    const countEl = document.getElementById('butterflyCount');
+    if (countEl) {
+      countEl.textContent = String(N);
+    }
+
+    const butterflies = [];
+
+    for (let i = 0; i < N; i++) {
+      const group = new THREE.Group();
+      const mat = mats[i % mats.length];
+
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      const antennaL = new THREE.Mesh(antennaGeoL, bodyMat);
+      const antennaR = new THREE.Mesh(antennaGeoR, bodyMat);
+      group.add(body, antennaL, antennaR);
+
+      const rightWingGroup = new THREE.Group();
+      const rightFore = new THREE.Mesh(forewingGeo, mat);
+      const rightHind = new THREE.Mesh(hindwingGeo, mat);
+      rightWingGroup.add(rightFore, rightHind);
+
+      const leftWingGroup = new THREE.Group();
+      const leftFore = new THREE.Mesh(forewingGeo, mat);
+      const leftHind = new THREE.Mesh(hindwingGeo, mat);
+      leftFore.scale.x = -1;
+      leftHind.scale.x = -1;
+      leftWingGroup.add(leftFore, leftHind);
+
+      group.add(rightWingGroup, leftWingGroup);
+
+      const s = 0.45 + Math.pow(Math.random(), 2.2) * 1.15;
+      group.scale.setScalar(s);
+
+      const baseY = (Math.random() * 2 - 1) * BY;
+      group.position.set(
+        (Math.random() * 2 - 1) * BX,
+        baseY,
+        (Math.random() * 2 - 1) * BZ
+      );
+
+      group.rotation.order = 'YXZ';
+      scene.add(group);
+
+      butterflies.push({
+        group,
+        rightWingGroup,
+        leftWingGroup,
+        rightHind,
+        leftHind,
+        sp: 2 + Math.random() * 3,
+        ph: Math.random() * Math.PI * 2,
+        tilt: (Math.random() * 2 - 1) * 0.35,
+        wf: 6.5 + Math.random() * 5.5,
+        wph: Math.random() * Math.PI * 2,
+        driftSpeed: 0.015 + Math.random() * 0.025
+      });
+    }
+
+    const pointer = { x: 0, y: 0 };
+    window.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate(now = performance.now()) {
+      requestAnimationFrame(animate);
+      updateTimer(now);
+      const t = clock.getElapsedTime();
+
+      for (let i = 0; i < butterflies.length; i++) {
+        const b = butterflies[i];
+
+        const flap = Math.sin(t * b.wf + b.wph) * 0.78;
+        const hindLag = Math.sin(t * b.wf + b.wph - 0.35) * 0.14;
+
+        b.rightWingGroup.rotation.y = -flap;
+        b.leftWingGroup.rotation.y = flap;
+        b.rightHind.rotation.z = -hindLag;
+        b.leftHind.rotation.z = hindLag;
+
+        const angle = t * 0.35 * b.driftSpeed * 25 + b.ph;
+        b.group.position.x += Math.cos(angle) * b.driftSpeed + Math.sin(t * b.sp * 0.3 + b.ph) * 0.015;
+        b.group.position.y += Math.sin(t * b.sp * 0.5 + b.ph) * 0.02 + Math.cos(t * b.wf + b.wph) * 0.008;
+        b.group.position.z += Math.sin(angle) * b.driftSpeed;
+
+        b.group.rotation.y = -angle + Math.PI / 2;
+        b.group.rotation.z = b.tilt + Math.sin(t * 2 + b.ph) * 0.08;
+        b.group.rotation.x = Math.sin(t * b.wf + b.wph) * 0.06;
+
+        if (b.group.position.x > BX) b.group.position.x = -BX;
+        if (b.group.position.x < -BX) b.group.position.x = BX;
+        if (b.group.position.y > BY) b.group.position.y = -BY;
+        if (b.group.position.y < -BY) b.group.position.y = BY;
+        if (b.group.position.z > BZ) b.group.position.z = -BZ;
+        if (b.group.position.z < -BZ) b.group.position.z = BZ;
+      }
+
+      camera.position.x += (pointer.x * 3.5 - camera.position.x) * 0.04;
+      camera.position.y += (pointer.y * 2.5 - camera.position.y) * 0.04;
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
