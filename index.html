@@ -215,7 +215,7 @@
 
     /* กระดานบอร์ดโลก */
     .leaderboard-panel {
-      width: min(370px, calc(100vw - 32px));
+      width: min(380px, calc(100vw - 32px));
     }
 
     .player-name-box {
@@ -284,7 +284,7 @@
 
     .lb-list {
       list-style: none;
-      max-height: 230px;
+      max-height: 250px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -308,7 +308,7 @@
 
     .lb-rank {
       font-weight: 800;
-      width: 26px;
+      width: 34px;
       color: #ffe95c;
     }
 
@@ -329,7 +329,7 @@
     .lb-footer {
       margin-top: 8px;
       font-size: 0.72rem;
-      color: rgba(255, 255, 255, 0.65);
+      color: rgba(255, 255, 255, 0.72);
       text-align: center;
     }
 
@@ -417,11 +417,11 @@
         <button id="creditsClose" class="panel-close" type="button">✕</button>
       </div>
       <p class="credits-desc">
-        ประสบการณ์พักสายตา 3D WebGL สองบรรยากาศ พร้อมเสียงธรรมชาติและดนตรี Ambient สเตอริโอ บันทึกเวลาอัตโนมัติ และกระดานจัดอันดับโลก
+        ประสบการณ์พักสายตา 3D WebGL สองบรรยากาศ พร้อมเสียงธรรมชาติและดนตรี Ambient สเตอริโอ บันทึกเวลาอัตโนมัติ และกระดานจัดอันดับผู้เล่นทุกคน
       </p>
       <ul class="credits-list">
         <li><strong>แรงบันดาลใจ:</strong> SITHUB (3D Butterfly Hero Section)</li>
-        <li><strong>เทคโนโลยี:</strong> Three.js, Web Audio DSP, Firebase Realtime DB</li>
+        <li><strong>เทคโนโลยี:</strong> Three.js, Web Audio DSP, Google Sheets</li>
         <li><strong>สถิติมะพร้าวที่ตกแล้ว:</strong> <span id="coconutFallenCount">0</span> ลูก</li>
       </ul>
     </aside>
@@ -454,7 +454,7 @@
 
     <aside id="lbPanel" class="glass-panel leaderboard-panel" aria-hidden="true">
       <div class="panel-header">
-        <span class="panel-title">🏆 กระดานผู้พิชิตความนิ่ง (โลก)</span>
+        <span class="panel-title">🏆 อันดับผู้เล่นที่อยู่นานสุด</span>
         <button id="lbClose" class="panel-close" type="button">✕</button>
       </div>
 
@@ -470,7 +470,7 @@
       </div>
 
       <ul id="lbList" class="lb-list"></ul>
-      <div class="lb-footer">ซิงค์เวลาผู้เล่นทุกคนแบบเรียลไทม์ • บันทึกอัตโนมัติ</div>
+      <div id="lbFooter" class="lb-footer">แสดงผู้เล่นทุกคน • เรียงจากเวลามากสุดไปน้อยสุด</div>
     </aside>
   </div>
 
@@ -495,8 +495,6 @@
 
   <script type="module">
     import * as THREE from 'three';
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-    import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
     // ==========================================
     // 0. ระบบเสียงผ่อนคลายระดับสตูดิโอ (Web Audio DSP + Stereo Reverb)
@@ -928,15 +926,9 @@
     });
 
     // ==========================================
-    // 1. ระบบบันทึกเวลาอัตโนมัติ & กระดานโลก (Firebase Realtime DB)
+    // 1. ระบบบันทึกเวลาอัตโนมัติ & กระดานผู้เล่นทุกคน (Google Sheets)
     // ==========================================
-    const firebaseConfig = {
-      databaseURL: "https://YOUR_DATABASE_URL.firebaseio.com"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzv41k9YgFhG_sftVY4PLueLPu1LusArg-Ewk1UtvNw44iLq5rRhu8y9iKzN4JbvolrZw/exec';
     const STORAGE_KEY = 'zen_garden_world_clean_v3';
 
     function loadSaveData() {
@@ -966,28 +958,53 @@
       } catch (e) {}
     }
 
-    function syncPlayerToCloud() {
-      const playerRef = ref(db, `players/${saveData.playerId}`);
-      set(playerRef, {
-        name: saveData.playerName,
-        butterflies: Math.floor(saveData.times.butterflies),
-        coconuts: Math.floor(saveData.times.coconuts),
-        total: Math.floor(saveData.times.butterflies + saveData.times.coconuts),
-        coconutsFallen: Number(saveData.coconutsFallen || 0),
-        updatedAt: Date.now()
-      }).catch((err) => console.error('Sync error:', err));
+    async function syncPlayerToSheet() {
+      if (!SHEET_API_URL || SHEET_API_URL.includes('YOUR_APPS_SCRIPT_URL')) return;
+      const bSec = Math.floor(saveData.times.butterflies || 0);
+      const cSec = Math.floor(saveData.times.coconuts || 0);
+      const totalSec = bSec + cSec;
+
+      const url = new URL(SHEET_API_URL);
+      url.searchParams.set('action', 'save');
+      url.searchParams.set('playerId', saveData.playerId);
+      url.searchParams.set('name', saveData.playerName || 'นักเดินทางนิรนาม');
+      url.searchParams.set('butterflies', String(bSec));
+      url.searchParams.set('coconuts', String(cSec));
+      url.searchParams.set('total', String(totalSec));
+      url.searchParams.set('updatedAt', String(Date.now()));
+      url.searchParams.set('_t', String(Date.now()));
+
+      try {
+        const res = await fetch(url.toString(), { cache: 'no-store' });
+        if (!res.ok) return;
+        allPlayersData = await res.json();
+        if (lbPanel.classList.contains('is-open')) {
+          renderLeaderboard();
+        }
+      } catch (err) {
+        console.error('Sheet sync error:', err);
+      }
     }
 
-    const playersRef = ref(db, 'players');
-    onValue(playersRef, (snapshot) => {
-      allPlayersData = snapshot.val() || {};
-      if (lbPanel.classList.contains('is-open')) {
-        renderLeaderboard();
+    async function fetchAllPlayersFromSheet() {
+      if (!SHEET_API_URL || SHEET_API_URL.includes('YOUR_APPS_SCRIPT_URL')) return;
+      const url = new URL(SHEET_API_URL);
+      url.searchParams.set('_t', String(Date.now()));
+
+      try {
+        const res = await fetch(url.toString(), { cache: 'no-store' });
+        if (!res.ok) return;
+        allPlayersData = await res.json();
+        if (lbPanel.classList.contains('is-open')) {
+          renderLeaderboard();
+        }
+      } catch (err) {
+        console.error('Sheet fetch error:', err);
       }
-    });
+    }
 
     function formatDuration(totalSec) {
-      const s = Math.floor(totalSec);
+      const s = Math.max(0, Math.floor(totalSec));
       const hrs = String(Math.floor(s / 3600)).padStart(2, '0');
       const mins = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
       const secs = String(s % 60).padStart(2, '0');
@@ -998,6 +1015,7 @@
     const playerNameInput = document.getElementById('playerNameInput');
     const saveNameBtn = document.getElementById('saveNameBtn');
     const lbList = document.getElementById('lbList');
+    const lbFooter = document.getElementById('lbFooter');
     const coconutFallenCountEl = document.getElementById('coconutFallenCount');
 
     playerNameInput.value = saveData.playerName;
@@ -1008,39 +1026,49 @@
       if (val) {
         saveData.playerName = val;
         persistSaveData();
-        syncPlayerToCloud();
+        syncPlayerToSheet().then(fetchAllPlayersFromSheet);
         renderLeaderboard();
       }
     });
 
+    function getPlayerScoreByTab(data, tab) {
+      const b = Number(data?.butterflies || 0);
+      const c = Number(data?.coconuts || 0);
+      if (tab === 'butterflies') return b;
+      if (tab === 'coconuts') return c;
+      return Number(data?.total ?? (b + c));
+    }
+
     function renderLeaderboard() {
+      const myB = Math.floor(saveData.times.butterflies || 0);
+      const myC = Math.floor(saveData.times.coconuts || 0);
+
       const mergedPlayers = {
         ...allPlayersData,
         [saveData.playerId]: {
+          ...(allPlayersData[saveData.playerId] || {}),
           name: saveData.playerName,
-          butterflies: Math.floor(saveData.times.butterflies),
-          coconuts: Math.floor(saveData.times.coconuts),
-          total: Math.floor(saveData.times.butterflies + saveData.times.coconuts),
-          coconutsFallen: Number(saveData.coconutsFallen || 0)
+          butterflies: myB,
+          coconuts: myC,
+          total: myB + myC
         }
       };
 
       const list = Object.entries(mergedPlayers).map(([id, data]) => {
         const isMe = id === saveData.playerId;
-        const scoreSeconds =
-          activeLbTab === 'all'
-            ? (data.total || (data.butterflies || 0) + (data.coconuts || 0))
-            : (data[activeLbTab] || 0);
-
+        const baseName = (data && data.name && String(data.name).trim()) || 'นักเดินทางนิรนาม';
         return {
           id,
-          name: isMe ? `${data.name} (คุณ)` : (data.name || 'นักเดินทางนิรนาม'),
-          seconds: scoreSeconds,
+          name: isMe ? `${baseName} (คุณ)` : baseName,
+          seconds: Math.max(0, Math.floor(getPlayerScoreByTab(data, activeLbTab))),
           isMe
         };
       });
 
-      list.sort((a, b) => b.seconds - a.seconds);
+      list.sort((a, b) => {
+        if (b.seconds !== a.seconds) return b.seconds - a.seconds;
+        return a.name.localeCompare(b.name, 'th');
+      });
 
       lbList.innerHTML = '';
       list.forEach((entry, idx) => {
@@ -1048,9 +1076,9 @@
         li.className = 'lb-item' + (entry.isMe ? ' is-me' : '');
 
         let medal = `#${idx + 1}`;
-        if (idx === 0) medal = '🥇';
-        else if (idx === 1) medal = '🥈';
-        else if (idx === 2) medal = '🥉';
+        if (idx === 0 && entry.seconds > 0) medal = '🥇';
+        else if (idx === 1 && entry.seconds > 0) medal = '🥈';
+        else if (idx === 2 && entry.seconds > 0) medal = '🥉';
 
         li.innerHTML = `
           <span class="lb-rank">${medal}</span>
@@ -1059,6 +1087,8 @@
         `;
         lbList.appendChild(li);
       });
+
+      lbFooter.textContent = `ผู้เล่นทั้งหมด ${list.length} คน • อันดับ 1 คือคนที่อยู่นานที่สุด`;
     }
 
     let syncCounter = 0;
@@ -1069,9 +1099,9 @@
         persistSaveData();
 
         syncCounter++;
-        if (syncCounter >= 5) {
+        if (syncCounter >= 10) {
           syncCounter = 0;
-          syncPlayerToCloud();
+          syncPlayerToSheet().then(fetchAllPlayersFromSheet);
         }
 
         if (lbPanel.classList.contains('is-open')) {
@@ -1080,7 +1110,7 @@
       }
     }, 1000);
 
-    syncPlayerToCloud();
+    syncPlayerToSheet().then(fetchAllPlayersFromSheet);
     timerDisplay.textContent = formatDuration(saveData.times[currentMode]);
 
     // ==========================================
@@ -1102,6 +1132,7 @@
       if (isOpen && panel === lbPanel) {
         updateLbTabsUI();
         renderLeaderboard();
+        fetchAllPlayersFromSheet();
       }
     }
 
@@ -2151,7 +2182,7 @@
                 saveData.coconutsFallen += 1;
                 coconutFallenCountEl.textContent = String(saveData.coconutsFallen);
                 persistSaveData();
-                syncPlayerToCloud();
+                syncPlayerToSheet();
               }
               c.bounceCount++;
               if (c.bounceCount <= 2) {
