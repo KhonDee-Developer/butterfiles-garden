@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Butterflies Garden - Three.js Hero</title>
+  <title>Zen Garden & Falling Coconuts - 3D Experience</title>
   <style>
     * {
       box-sizing: border-box;
@@ -15,6 +15,7 @@
       overflow: hidden;
       background: #67c5f3;
       font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+      user-select: none;
     }
 
     #canvas-container {
@@ -28,88 +29,116 @@
       position: fixed;
       top: 16px;
       left: 16px;
-      z-index: 10;
+      z-index: 20;
     }
 
-    .credits-toggle {
+    .pill-btn {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 12px;
-      font-size: 0.82rem;
+      padding: 8px 14px;
+      font-size: 0.84rem;
       font-weight: 700;
       color: #133b5c;
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
       border-radius: 999px;
       box-shadow: 0 4px 14px rgba(15, 76, 117, 0.16);
       cursor: pointer;
       transition: transform 0.15s ease, background-color 0.15s ease;
     }
 
-    .credits-toggle:hover {
-      background: rgba(255, 255, 255, 0.95);
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.96);
       transform: translateY(-1px);
     }
 
-    .credits-toggle:active {
+    .pill-btn:active {
       transform: scale(0.97);
     }
 
-    .credits-panel {
+    .pill-btn.is-active-sound {
+      background: #ffe95c;
+      color: #133b5c;
+      border-color: #fff399;
+    }
+
+    .volume-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(15, 76, 117, 0.16);
+    }
+
+    .volume-slider {
+      width: 66px;
+      accent-color: #133b5c;
+      cursor: pointer;
+    }
+
+    .glass-panel {
       margin-top: 8px;
-      width: min(290px, calc(100vw - 32px));
       padding: 14px 16px;
-      border-radius: 14px;
-      background: rgba(15, 44, 72, 0.82);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 16px;
+      background: rgba(15, 44, 72, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       color: #f4fbff;
-      box-shadow: 0 12px 28px rgba(9, 31, 53, 0.28);
+      box-shadow: 0 14px 32px rgba(9, 31, 53, 0.32);
       opacity: 0;
       transform: translateY(-6px) scale(0.98);
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
-    .credits-panel.is-open {
+    .glass-panel.is-open {
       opacity: 1;
       transform: translateY(0) scale(1);
       pointer-events: auto;
     }
 
-    .credits-header {
+    .credits-panel {
+      width: min(300px, calc(100vw - 32px));
+    }
+
+    .panel-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
     }
 
-    .credits-title {
-      font-size: 0.9rem;
+    .panel-title {
+      font-size: 0.94rem;
       font-weight: 700;
       color: #ffe95c;
     }
 
-    .credits-close {
+    .panel-close {
       background: transparent;
       border: none;
       color: rgba(255, 255, 255, 0.75);
       font-size: 1rem;
       line-height: 1;
       cursor: pointer;
-      padding: 2px 4px;
+      padding: 3px 6px;
       border-radius: 6px;
     }
 
-    .credits-close:hover {
+    .panel-close:hover {
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
     }
 
     .credits-desc {
@@ -122,7 +151,7 @@
     .credits-list {
       list-style: none;
       font-size: 0.76rem;
-      line-height: 1.6;
+      line-height: 1.65;
       color: #d6eefc;
     }
 
@@ -130,26 +159,39 @@
       color: #ffffff;
     }
 
-    /* ตัวนับเวลามุมบนขวา */
-    .timer-ui {
+    /* UI มุมบนขวา: เสียงผ่อนคลาย + ตัวนับเวลา + กระดานโลก */
+    .top-right-ui {
       position: fixed;
       top: 16px;
       right: 16px;
-      z-index: 10;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .top-right-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-badge {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 12px;
-      font-size: 0.82rem;
+      padding: 8px 14px;
+      font-size: 0.84rem;
       font-weight: 700;
       color: #133b5c;
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
       border-radius: 999px;
       box-shadow: 0 4px 14px rgba(15, 76, 117, 0.16);
-      pointer-events: none;
     }
 
     .timer-value {
@@ -157,6 +199,140 @@
       letter-spacing: 0.04em;
     }
 
+    .save-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* กระดานบอร์ดโลก */
+    .leaderboard-panel {
+      width: min(350px, calc(100vw - 32px));
+    }
+
+    .player-name-box {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .player-name-input {
+      flex: 1;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    .player-name-input::placeholder {
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .player-name-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #ffe95c;
+      color: #133b5c;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .player-name-btn:hover {
+      background: #fff08a;
+    }
+
+    .lb-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .lb-tab {
+      padding: 6px 8px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .lb-tab.active {
+      background: rgba(255, 255, 255, 0.9);
+      color: #133b5c;
+    }
+
+    .lb-list {
+      list-style: none;
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lb-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.8rem;
+    }
+
+    .lb-item.is-me {
+      background: rgba(255, 233, 92, 0.22);
+      border: 1px solid rgba(255, 233, 92, 0.65);
+    }
+
+    .lb-rank {
+      font-weight: 800;
+      width: 26px;
+      color: #ffe95c;
+    }
+
+    .lb-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 8px;
+    }
+
+    .lb-time {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: #9be7ff;
+    }
+
+    .lb-footer {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.65);
+      text-align: center;
+    }
+
+    /* หัวข้อตรงกลาง */
     .hero-content {
       position: relative;
       z-index: 2;
@@ -168,10 +344,11 @@
       text-align: center;
       pointer-events: none;
       padding: 24px;
+      transition: opacity 0.4s ease;
     }
 
     .hero-title {
-      font-size: clamp(3.2rem, 8vw, 6.5rem);
+      font-size: clamp(3rem, 7.5vw, 6.2rem);
       line-height: 0.98;
       font-weight: 800;
       color: #ffe95c;
@@ -180,49 +357,131 @@
         0 10px 24px rgba(15, 76, 117, 0.28);
       letter-spacing: -0.02em;
     }
+
+    /* แถบเปลี่ยนโหมดด้านล่าง */
+    .scene-switcher {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(15, 44, 72, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 24px rgba(9, 31, 53, 0.25);
+    }
+
+    .scene-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .scene-btn.active {
+      background: #ffe95c;
+      color: #133b5c;
+      box-shadow: 0 4px 12px rgba(255, 233, 92, 0.4);
+    }
+
+    .scene-btn:not(.active):hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
 
-  <!-- UI มุมบนซ้ายสำหรับข้อมูลการจัดทำ -->
+  <!-- UI มุมบนซ้าย -->
   <div class="credits-ui">
-    <button
-      id="creditsToggle"
-      class="credits-toggle"
-      type="button"
-      aria-expanded="false"
-      aria-controls="creditsPanel"
-    >
+    <button id="creditsToggle" class="pill-btn" type="button" aria-expanded="false">
       <span>ℹ</span>
       <span>ข้อมูลการจัดทำ</span>
     </button>
 
-    <aside id="creditsPanel" class="credits-panel" aria-hidden="true">
-      <div class="credits-header">
-        <span class="credits-title">ข้อมูลการจัดทำ</span>
-        <button id="creditsClose" class="credits-close" type="button" aria-label="ปิดข้อมูลการจัดทำ">✕</button>
+    <aside id="creditsPanel" class="glass-panel credits-panel" aria-hidden="true">
+      <div class="panel-header">
+        <span class="panel-title">ข้อมูลการจัดทำ</span>
+        <button id="creditsClose" class="panel-close" type="button">✕</button>
       </div>
       <p class="credits-desc">
-        หน้า 3D Hero Section ธีม Butterflies Garden สร้างด้วย WebGL และอัปเดตโมเดลผีเสื้อเพิ่มเติม
+        ประสบการณ์พักสายตา 3D WebGL สองบรรยากาศ พร้อมเสียงธรรมชาติและดนตรี Ambient สเตอริโอ บันทึกเวลาอัตโนมัติ และกระดานจัดอันดับโลก
       </p>
       <ul class="credits-list">
         <li><strong>แรงบันดาลใจ:</strong> SITHUB (3D Butterfly Hero Section)</li>
-        <li><strong>เทคโนโลยี:</strong> Three.js, HTML5 Canvas, CSS</li>
-        <li><strong>จำนวนผีเสื้อ:</strong> <span id="butterflyCount">-</span> ตัว</li>
+        <li><strong>เทคโนโลยี:</strong> Three.js, Web Audio DSP, Auto-Save Storage</li>
+        <li><strong>สถิติมะพร้าวที่ตกแล้ว:</strong> <span id="coconutFallenCount">0</span> ลูก</li>
       </ul>
     </aside>
   </div>
 
-  <!-- ตัวนับเวลามุมบนขวา -->
-  <div class="timer-ui" aria-label="ตัวนับเวลา">
-    <span>⏱</span>
-    <span id="timerDisplay" class="timer-value">00:00</span>
+  <!-- UI มุมบนขวา -->
+  <div class="top-right-ui">
+    <div class="top-right-bar">
+      <button id="soundToggle" class="pill-btn" type="button" aria-pressed="false" title="เปิด/ปิดเสียงผ่อนคลาย">
+        <span id="soundIcon">🔇</span>
+        <span id="soundLabel">เสียงผ่อนคลาย</span>
+      </button>
+
+      <div class="volume-wrap" title="ปรับระดับเสียงผ่อนคลาย">
+        <span style="font-size:0.78rem;font-weight:700;color:#133b5c;">Vol</span>
+        <input id="volumeSlider" class="volume-slider" type="range" min="0" max="100" value="55" />
+      </div>
+
+      <div class="timer-badge" title="บันทึกเวลาสะสมอัตโนมัติ">
+        <span class="save-dot"></span>
+        <span>⏱</span>
+        <span id="timerDisplay" class="timer-value">00:00:00</span>
+      </div>
+
+      <button id="lbToggle" class="pill-btn" type="button" aria-expanded="false">
+        <span>🏆</span>
+        <span>กระดานโลก</span>
+      </button>
+    </div>
+
+    <aside id="lbPanel" class="glass-panel leaderboard-panel" aria-hidden="true">
+      <div class="panel-header">
+        <span class="panel-title">🏆 กระดานผู้พิชิตความนิ่ง (โลก)</span>
+        <button id="lbClose" class="panel-close" type="button">✕</button>
+      </div>
+
+      <div class="player-name-box">
+        <input id="playerNameInput" class="player-name-input" type="text" maxlength="18" placeholder="ตั้งชื่อของคุณ..." />
+        <button id="saveNameBtn" class="player-name-btn" type="button">บันทึกชื่อ</button>
+      </div>
+
+      <div class="lb-tabs">
+        <button class="lb-tab active" data-lb-mode="butterflies" type="button">🦋 สวนผีเสื้อ</button>
+        <button class="lb-tab" data-lb-mode="coconuts" type="button">🥥 ดูมะพร้าวตก</button>
+      </div>
+
+      <ul id="lbList" class="lb-list"></ul>
+      <div class="lb-footer">บันทึกเวลาอัตโนมัติทุกวินาที • กระดานสถิติ</div>
+    </aside>
   </div>
 
-  <main class="hero-content">
-    <h1 class="hero-title">Butterflies<br />Garden</h1>
+  <!-- ข้อความกลางจอ -->
+  <main class="hero-content" id="heroContent">
+    <h1 class="hero-title" id="heroTitle">Butterflies<br />Garden</h1>
   </main>
+
+  <!-- ปุ่มสลับฉากด้านล่าง -->
+  <nav class="scene-switcher" aria-label="เลือกฉาก">
+    <button id="btnModeButterflies" class="scene-btn active" type="button">🦋 สวนผีเสื้อ</button>
+    <button id="btnModeCoconuts" class="scene-btn" type="button">🥥 มองดูมะพร้าวตก</button>
+  </nav>
 
   <script type="importmap">
     {
@@ -235,84 +494,667 @@
   <script type="module">
     import * as THREE from 'three';
 
-    // จัดการเปิด-ปิด UI ข้อมูลการจัดทำ
+    // ==========================================
+    // 0. ระบบเสียงผ่อนคลายระดับสตูดิโอ (Web Audio DSP + Stereo Reverb)
+    // ==========================================
+    class RelaxingAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.reverbNode = null;
+        this.reverbGain = null;
+        this.butterflyGain = null;
+        this.coconutGain = null;
+        this.isEnabled = false;
+        this.volume = 0.55;
+        this.mode = 'butterflies';
+        this.timers = [];
+        this.chordIndex = 0;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        // Master Compressor ป้องกันเสียงแตกและทำให้เสียงนุ่มนวลสม่ำเสมอ
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.value = -18;
+        compressor.knee.value = 24;
+        compressor.ratio.value = 3;
+        compressor.attack.value = 0.02;
+        compressor.release.value = 0.25;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0;
+        compressor.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+
+        // สร้าง Stereo Convolution Reverb (เสียงก้องกังวานธรรมชาติ)
+        this.reverbNode = this.ctx.createConvolver();
+        this.reverbNode.buffer = this.createImpulseResponse(3.4, 2.4);
+        this.reverbGain = this.ctx.createGain();
+        this.reverbGain.gain.value = 0.42;
+        this.reverbNode.connect(this.reverbGain);
+        this.reverbGain.connect(compressor);
+
+        // Bus แยกสำหรับแต่ละโหมด
+        this.butterflyGain = this.ctx.createGain();
+        this.butterflyGain.gain.value = this.mode === 'butterflies' ? 0.85 : 0.0;
+        this.butterflyGain.connect(compressor);
+
+        this.coconutGain = this.ctx.createGain();
+        this.coconutGain.gain.value = this.mode === 'coconuts' ? 0.85 : 0.0;
+        this.coconutGain.connect(compressor);
+
+        // 1) บรรยากาศสวนผีเสื้อ: ลมสเตอริโอ + คอร์ดเปียโนไฟฟ้าอบอุ่น + เสียงนกร้องใสๆ
+        this.setupStereoWind(this.butterflyGain, 380, 0.14);
+        this.startAmbientPianoPad();
+        this.startForestBirds();
+
+        // 2) บรรยากาศมองดูมะพร้าวตก: ลำธารไหลลึก + เสียงระลอกน้ำใส + ใบมะพร้าวพริ้วลม
+        this.setupRiverStream();
+        this.setupStereoWind(this.coconutGain, 680, 0.13);
+        this.startWaterSparkles();
+      }
+
+      createImpulseResponse(duration = 3.2, decay = 2.2) {
+        const rate = this.ctx.sampleRate;
+        const length = Math.floor(rate * duration);
+        const impulse = this.ctx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decay);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        return impulse;
+      }
+
+      createPinkNoiseBuffer(seconds = 6) {
+        const len = Math.floor(this.ctx.sampleRate * seconds);
+        const buffer = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buffer.getChannelData(ch);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+            b6 = white * 0.115926;
+          }
+        }
+        return buffer;
+      }
+
+      setupStereoWind(targetBus, centerFreq, level) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.createPinkNoiseBuffer(7);
+        src.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = centerFreq;
+        filter.Q.value = 1.4;
+
+        const panner = this.ctx.createStereoPanner();
+
+        const freqLfo = this.ctx.createOscillator();
+        freqLfo.frequency.value = 0.07;
+        const freqGain = this.ctx.createGain();
+        freqGain.gain.value = 160;
+        freqLfo.connect(freqGain);
+        freqGain.connect(filter.frequency);
+
+        const panLfo = this.ctx.createOscillator();
+        panLfo.frequency.value = 0.05;
+        const panGain = this.ctx.createGain();
+        panGain.gain.value = 0.45;
+        panLfo.connect(panGain);
+        panGain.connect(panner.pan);
+
+        const gain = this.ctx.createGain();
+        gain.gain.value = level;
+
+        src.connect(filter);
+        filter.connect(panner);
+        panner.connect(gain);
+        gain.connect(targetBus);
+
+        src.start();
+        freqLfo.start();
+        panLfo.start();
+      }
+
+      setupRiverStream() {
+        const noiseBuf = this.createPinkNoiseBuffer(8);
+
+        // ชั้นที่ 1: เสียงสายน้ำไหลลึกนุ่ม (Low Water Flow)
+        const lowSrc = this.ctx.createBufferSource();
+        lowSrc.buffer = noiseBuf;
+        lowSrc.loop = true;
+
+        const lowFilter = this.ctx.createBiquadFilter();
+        lowFilter.type = 'lowpass';
+        lowFilter.frequency.value = 340;
+
+        const lowGain = this.ctx.createGain();
+        lowGain.gain.value = 0.42;
+
+        lowSrc.connect(lowFilter);
+        lowFilter.connect(lowGain);
+        lowGain.connect(this.coconutGain);
+        lowSrc.start();
+
+        // ชั้นที่ 2: เสียงระลอกน้ำกระทบโขดหินริมตลิ่ง (Mid Ripple)
+        const midSrc = this.ctx.createBufferSource();
+        midSrc.buffer = noiseBuf;
+        midSrc.loop = true;
+
+        const midFilter = this.ctx.createBiquadFilter();
+        midFilter.type = 'bandpass';
+        midFilter.frequency.value = 920;
+        midFilter.Q.value = 0.9;
+
+        const rippleLfo = this.ctx.createOscillator();
+        rippleLfo.frequency.value = 0.16;
+        const rippleDepth = this.ctx.createGain();
+        rippleDepth.gain.value = 260;
+        rippleLfo.connect(rippleDepth);
+        rippleDepth.connect(midFilter.frequency);
+
+        const midGain = this.ctx.createGain();
+        midGain.gain.value = 0.22;
+
+        midSrc.connect(midFilter);
+        midFilter.connect(midGain);
+        midGain.connect(this.coconutGain);
+        midGain.connect(this.reverbNode);
+
+        midSrc.start();
+        rippleLfo.start();
+      }
+
+      // เสียงหยดน้ำ/ฟองน้ำใสๆ ในลำธาร
+      startWaterSparkles() {
+        const playDroplet = () => {
+          if (!this.ctx || !this.isEnabled || this.mode !== 'coconuts') return;
+          const now = this.ctx.currentTime;
+          const baseFreq = 680 + Math.random() * 620;
+
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.48, now + 0.085);
+
+          const panner = this.ctx.createStereoPanner();
+          panner.pan.value = (Math.random() * 2 - 1) * 0.65;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.032, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+          osc.connect(panner);
+          panner.connect(gain);
+          gain.connect(this.coconutGain);
+          gain.connect(this.reverbNode);
+
+          osc.start(now);
+          osc.stop(now + 0.13);
+        };
+
+        this.timers.push(setInterval(() => {
+          if (Math.random() > 0.35) playDroplet();
+        }, 900));
+      }
+
+      // คอร์ดเปียโนไฟฟ้า & ฮาร์ปนุ่มละมุนสำหรับสวนผีเสื้อ
+      startAmbientPianoPad() {
+        // คอร์ดอบอุ่น: Fmaj9 -> Cmaj9 -> Am9 -> G6
+        const chords = [
+          [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
+          [130.81, 196.00, 246.94, 293.66, 329.63], // Cmaj9
+          [220.00, 261.63, 329.63, 392.00, 493.88], // Am9
+          [196.00, 246.94, 293.66, 329.63, 440.00]  // G6/9
+        ];
+
+        const playWarmNote = (freq, delaySec, durationSec, panVal, peakGain) => {
+          if (!this.ctx || !this.isEnabled || this.mode !== 'butterflies') return;
+          const start = this.ctx.currentTime + delaySec;
+
+          // ผสม Sine + Triangle กรองเสียงแหลมออกให้ได้โทน Felt Piano นุ่มลึก
+          const osc1 = this.ctx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, start);
+
+          const osc2 = this.ctx.createOscillator();
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(freq * 2, start);
+
+          const osc2Gain = this.ctx.createGain();
+          osc2Gain.gain.value = 0.14;
+
+          const lpf = this.ctx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.setValueAtTime(950, start);
+          lpf.frequency.exponentialRampToValueAtTime(320, start + durationSec);
+
+          const panner = this.ctx.createStereoPanner();
+          panner.pan.value = panVal;
+
+          const env = this.ctx.createGain();
+          env.gain.setValueAtTime(0.0001, start);
+          env.gain.linearRampToValueAtTime(peakGain, start + 0.18);
+          env.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+
+          osc1.connect(lpf);
+          osc2.connect(osc2Gain);
+          osc2Gain.connect(lpf);
+
+          lpf.connect(panner);
+          panner.connect(env);
+          env.connect(this.butterflyGain);
+          env.connect(this.reverbNode);
+
+          osc1.start(start);
+          osc2.start(start);
+          osc1.stop(start + durationSec + 0.1);
+          osc2.stop(start + durationSec + 0.1);
+        };
+
+        const triggerChordProgression = () => {
+          if (!this.ctx || !this.isEnabled || this.mode !== 'butterflies') return;
+          const chord = chords[this.chordIndex % chords.length];
+          this.chordIndex++;
+
+          chord.forEach((freq, i) => {
+            const pan = ((i / (chord.length - 1)) - 0.5) * 0.7;
+            playWarmNote(freq, i * 0.42, 5.2, pan, 0.075);
+          });
+        };
+
+        this.timers.push(setInterval(triggerChordProgression, 5800));
+      }
+
+      // เสียงนกร้องธรรมชาติในสวนผีเสื้อ
+      startForestBirds() {
+        const chirp = () => {
+          if (!this.ctx || !this.isEnabled || this.mode !== 'butterflies') return;
+          const now = this.ctx.currentTime;
+          const panner = this.ctx.createStereoPanner();
+          panner.pan.value = (Math.random() * 2 - 1) * 0.75;
+
+          const notesCount = 2 + Math.floor(Math.random() * 2);
+          for (let n = 0; n < notesCount; n++) {
+            const t0 = now + n * 0.14;
+            const f1 = 2100 + Math.random() * 900;
+            const f2 = f1 + (Math.random() > 0.5 ? 450 : -380);
+
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f1, t0);
+            osc.frequency.exponentialRampToValueAtTime(f2, t0 + 0.09);
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.0001, t0);
+            env.gain.linearRampToValueAtTime(0.018, t0 + 0.02);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+
+            osc.connect(panner);
+            panner.connect(env);
+            env.connect(this.butterflyGain);
+            env.connect(this.reverbNode);
+
+            osc.start(t0);
+            osc.stop(t0 + 0.13);
+          }
+        };
+
+        this.timers.push(setInterval(() => {
+          if (Math.random() > 1) chirp();
+        }, 4200));
+      }
+
+      // เสียงลูกมะพร้าวตก (แยกเสียงตกบนพื้นทราย vs ตกลงแม่น้ำ)
+      playCoconutImpact(inWater = false, xPos = 0) {
+        if (!this.ctx || !this.isEnabled || this.mode !== 'coconuts') return;
+        const now = this.ctx.currentTime;
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.value = THREE.MathUtils.clamp(xPos / 12, -0.8, 0.8);
+
+        if (inWater) {
+          // เสียงตกน้ำ "จ๋อม" + ฟองน้ำกระเซ็น
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.34);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.32, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+          osc.connect(panner);
+          panner.connect(gain);
+          gain.connect(this.coconutGain);
+          gain.connect(this.reverbNode);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else {
+          // เสียงกระแทกพื้นทรายนุ่มลึก + เสียงเม็ดทรายฟุ้ง
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(105, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.25);
+
+          const bodyGain = this.ctx.createGain();
+          bodyGain.gain.setValueAtTime(0.001, now);
+          bodyGain.gain.linearRampToValueAtTime(0.45, now + 0.015);
+          bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+          // เสียงเม็ดทรายกระทบเบาๆ
+          const sandNoise = this.ctx.createBufferSource();
+          sandNoise.buffer = this.createPinkNoiseBuffer(0.4);
+          const sandFilter = this.ctx.createBiquadFilter();
+          sandFilter.type = 'bandpass';
+          sandFilter.frequency.value = 1400;
+          const sandGain = this.ctx.createGain();
+          sandGain.gain.setValueAtTime(0.001, now);
+          sandGain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+          sandGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+          osc.connect(panner);
+          panner.connect(bodyGain);
+          bodyGain.connect(this.coconutGain);
+
+          sandNoise.connect(sandFilter);
+          sandFilter.connect(panner);
+          panner.connect(sandGain);
+          sandGain.connect(this.coconutGain);
+          sandGain.connect(this.reverbNode);
+
+          osc.start(now);
+          osc.stop(now + 0.3);
+          sandNoise.start(now);
+          sandNoise.stop(now + 0.25);
+        }
+      }
+
+      async toggle() {
+        this.init();
+        if (this.ctx.state === 'suspended') {
+          await this.ctx.resume();
+        }
+        this.isEnabled = !this.isEnabled;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.isEnabled ? this.volume : 0, now, 0.15);
+        return this.isEnabled;
+      }
+
+      setVolume(val01) {
+        this.volume = Math.max(0, Math.min(1, val01));
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.isEnabled ? this.volume : 0, this.ctx.currentTime, 0.06);
+        }
+      }
+
+      setMode(mode) {
+        this.mode = mode;
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (this.butterflyGain) {
+          this.butterflyGain.gain.setTargetAtTime(mode === 'butterflies' ? 0.85 : 0.0, now, 0.45);
+        }
+        if (this.coconutGain) {
+          this.coconutGain.gain.setTargetAtTime(mode === 'coconuts' ? 0.85 : 0.0, now, 0.45);
+        }
+      }
+    }
+
+    const audioEngine = new RelaxingAudioEngine();
+
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+    const volumeSlider = document.getElementById('volumeSlider');
+
+    soundToggle.addEventListener('click', async () => {
+      const enabled = await audioEngine.toggle();
+      soundToggle.setAttribute('aria-pressed', String(enabled));
+      soundToggle.classList.toggle('is-active-sound', enabled);
+      soundIcon.textContent = enabled ? '🔊' : '🔇';
+      soundLabel.textContent = enabled ? 'เสียงเปิดอยู่' : 'เสียงผ่อนคลาย';
+    });
+
+    volumeSlider.addEventListener('input', (e) => {
+      audioEngine.setVolume(Number(e.target.value) / 100);
+    });
+
+    // ==========================================
+    // 1. ระบบบันทึกเวลาอัตโนมัติ & กระดานโลก
+    // ==========================================
+    const STORAGE_KEY = 'zen_garden_world_clean_v3';
+
+    const globalPlayers = {
+      butterflies: [],
+      coconuts: []
+    };
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        playerId: 'player_' + Math.random().toString(36).slice(2, 9),
+        playerName: 'นักเดินทางนิรนาม',
+        times: {
+          butterflies: 0,
+          coconuts: 0
+        },
+        coconutsFallen: 0
+      };
+    }
+
+    const saveData = loadSaveData();
+    let currentMode = 'butterflies';
+    let activeLbTab = 'butterflies';
+
+    function persistSaveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {}
+    }
+
+    function formatDuration(totalSec) {
+      const s = Math.floor(totalSec);
+      const hrs = String(Math.floor(s / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const secs = String(s % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const saveNameBtn = document.getElementById('saveNameBtn');
+    const lbList = document.getElementById('lbList');
+    const coconutFallenCountEl = document.getElementById('coconutFallenCount');
+
+    playerNameInput.value = saveData.playerName;
+    coconutFallenCountEl.textContent = String(saveData.coconutsFallen);
+
+    saveNameBtn.addEventListener('click', () => {
+      const val = playerNameInput.value.trim();
+      if (val) {
+        saveData.playerName = val;
+        persistSaveData();
+        renderLeaderboard();
+      }
+    });
+
+    function renderLeaderboard() {
+      const list = [...globalPlayers[activeLbTab]];
+      list.push({
+        id: saveData.playerId,
+        name: `${saveData.playerName} (คุณ)`,
+        seconds: Math.floor(saveData.times[activeLbTab]),
+        isMe: true
+      });
+
+      list.sort((a, b) => b.seconds - a.seconds);
+
+      lbList.innerHTML = '';
+      list.forEach((entry, idx) => {
+        const li = document.createElement('li');
+        li.className = 'lb-item' + (entry.isMe ? ' is-me' : '');
+
+        let medal = `#${idx + 1}`;
+        if (idx === 0) medal = '🥇';
+        else if (idx === 1) medal = '🥈';
+        else if (idx === 2) medal = '🥉';
+
+        li.innerHTML = `
+          <span class="lb-rank">${medal}</span>
+          <span class="lb-name">${entry.name}</span>
+          <span class="lb-time">${formatDuration(entry.seconds)}</span>
+        `;
+        lbList.appendChild(li);
+      });
+    }
+
+    setInterval(() => {
+      if (!document.hidden) {
+        saveData.times[currentMode] += 1;
+        timerDisplay.textContent = formatDuration(saveData.times[currentMode]);
+        persistSaveData();
+
+        if (lbPanel.classList.contains('is-open') && activeLbTab === currentMode) {
+          renderLeaderboard();
+        }
+      }
+    }, 1000);
+
+    timerDisplay.textContent = formatDuration(saveData.times[currentMode]);
+
+    // ==========================================
+    // 2. จัดการเปิด-ปิด Panel UI
+    // ==========================================
     const creditsToggle = document.getElementById('creditsToggle');
     const creditsPanel = document.getElementById('creditsPanel');
     const creditsClose = document.getElementById('creditsClose');
 
-    function setCreditsOpen(isOpen) {
-      creditsToggle.setAttribute('aria-expanded', String(isOpen));
-      creditsPanel.setAttribute('aria-hidden', String(!isOpen));
-      creditsPanel.classList.toggle('is-open', isOpen);
+    const lbToggle = document.getElementById('lbToggle');
+    const lbPanel = document.getElementById('lbPanel');
+    const lbClose = document.getElementById('lbClose');
+
+    function togglePanel(panel, btn, forceState) {
+      const isOpen = forceState !== undefined ? forceState : !panel.classList.contains('is-open');
+      panel.classList.toggle('is-open', isOpen);
+      btn.setAttribute('aria-expanded', String(isOpen));
+      panel.setAttribute('aria-hidden', String(!isOpen));
+      if (isOpen && panel === lbPanel) {
+        activeLbTab = currentMode;
+        updateLbTabsUI();
+        renderLeaderboard();
+      }
     }
 
     creditsToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      const expanded = creditsToggle.getAttribute('aria-expanded') === 'true';
-      setCreditsOpen(!expanded);
+      togglePanel(lbPanel, lbToggle, false);
+      togglePanel(creditsPanel, creditsToggle);
+    });
+    creditsClose.addEventListener('click', () => togglePanel(creditsPanel, creditsToggle, false));
+
+    lbToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePanel(creditsPanel, creditsToggle, false);
+      togglePanel(lbPanel, lbToggle);
+    });
+    lbClose.addEventListener('click', () => togglePanel(lbPanel, lbToggle, false));
+
+    document.querySelectorAll('.lb-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeLbTab = tab.dataset.lbMode;
+        updateLbTabsUI();
+        renderLeaderboard();
+      });
     });
 
-    creditsClose.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setCreditsOpen(false);
-    });
+    function updateLbTabsUI() {
+      document.querySelectorAll('.lb-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.lbMode === activeLbTab);
+      });
+    }
 
     document.addEventListener('click', (e) => {
       if (!creditsPanel.contains(e.target) && !creditsToggle.contains(e.target)) {
-        setCreditsOpen(false);
+        togglePanel(creditsPanel, creditsToggle, false);
+      }
+      if (!lbPanel.contains(e.target) && !lbToggle.contains(e.target)) {
+        togglePanel(lbPanel, lbToggle, false);
       }
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        setCreditsOpen(false);
-      }
-    });
-
-    // จัดการตัวนับเวลาบนขวา (MM:SS)
-    const timerDisplay = document.getElementById('timerDisplay');
-    const startTime = performance.now();
-
-    function updateTimer(now) {
-      const totalSeconds = Math.floor((now - startTime) / 1000);
-      const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-      const seconds = String(totalSeconds % 60).padStart(2, '0');
-      if (timerDisplay) {
-        timerDisplay.textContent = `${minutes}:${seconds}`;
-      }
-    }
-
+    // ==========================================
+    // 3. ตั้งค่า Three.js Scene หลัก
+    // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x67c5f3, 0.012);
+    scene.fog = new THREE.FogExp2(0x67c5f3, 0.0095);
 
-    const camera = new THREE.PerspectiveCamera(
-      55,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      200
-    );
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 300);
     camera.position.set(0, 0, 28);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     renderer.setClearColor(0x67c5f3, 1);
     container.appendChild(renderer.domElement);
 
-    // แสงสว่างในฉาก
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.45);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.35);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffdf5, 1.15);
-    dirLight.position.set(15, 25, 20);
+    const dirLight = new THREE.DirectionalLight(0xfff9eb, 1.6);
+    dirLight.position.set(22, 34, 24);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 110;
+    const dShadow = 32;
+    dirLight.shadow.camera.left = -dShadow;
+    dirLight.shadow.camera.right = dShadow;
+    dirLight.shadow.camera.top = dShadow;
+    dirLight.shadow.camera.bottom = -dShadow;
+    dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    const rimLight = new THREE.DirectionalLight(0x9be7ff, 0.55);
-    rimLight.position.set(-15, -10, -15);
+    const rimLight = new THREE.DirectionalLight(0x9be7ff, 0.65);
+    rimLight.position.set(-18, -10, -18);
     scene.add(rimLight);
 
-    // วาดลายปีกผีเสื้อลงบน Canvas 512x512
+    const butterflySceneGroup = new THREE.Group();
+    const coconutSceneGroup = new THREE.Group();
+    coconutSceneGroup.visible = false;
+    scene.add(butterflySceneGroup, coconutSceneGroup);
+
+    // ==========================================
+    // 4. สร้างฉากที่ 1: สวนผีเสื้อ (แนวตั้ง)
+    // ==========================================
     function createWingTexture(primaryColor, secondaryColor, spotColor) {
       const size = 512;
       const canvas = document.createElement('canvas');
@@ -327,48 +1169,26 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-      ctx.save();
       ctx.strokeStyle = 'rgba(20, 26, 40, 0.38)';
       ctx.lineWidth = 3;
-      const veinTargets = [
-        [450, 90],
-        [475, 175],
-        [435, 245],
-        [390, 355],
-        [295, 445],
-        [185, 465]
-      ];
-      veinTargets.forEach(([tx, ty]) => {
+      [[450, 90], [475, 175], [435, 245], [390, 355], [295, 445], [185, 465]].forEach(([tx, ty]) => {
         ctx.beginPath();
         ctx.moveTo(20, 220);
         ctx.quadraticCurveTo(210, 195, tx, ty);
         ctx.stroke();
       });
-      ctx.restore();
 
       ctx.strokeStyle = '#181f2f';
       ctx.lineWidth = 18;
       ctx.strokeRect(9, 9, size - 18, size - 18);
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-      for (let i = 0; i < 14; i++) {
-        const t = i / 13;
-        const x = 110 + t * 340;
-        const y = 32 + Math.sin(t * Math.PI) * 18;
-        ctx.beginPath();
-        ctx.arc(x, y, 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
       const spots = [
-        { x: 340, y: 125, r: 34, ring: '#181f2f', inner: spotColor },
-        { x: 395, y: 185, r: 22, ring: '#181f2f', inner: spotColor },
-        { x: 310, y: 345, r: 28, ring: '#181f2f', inner: spotColor },
-        { x: 220, y: 395, r: 20, ring: '#181f2f', inner: spotColor }
+        { x: 340, y: 125, r: 34, inner: spotColor },
+        { x: 395, y: 185, r: 22, inner: spotColor },
+        { x: 310, y: 345, r: 28, inner: spotColor }
       ];
-
-      spots.forEach(({ x, y, r, ring, inner }) => {
-        ctx.fillStyle = ring;
+      spots.forEach(({ x, y, r, inner }) => {
+        ctx.fillStyle = '#181f2f';
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
@@ -376,11 +1196,6 @@
         ctx.fillStyle = inner;
         ctx.beginPath();
         ctx.arc(x, y, r * 0.58, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(x - r * 0.16, y - r * 0.16, r * 0.2, 0, Math.PI * 2);
         ctx.fill();
       });
 
@@ -394,22 +1209,15 @@
       shape.moveTo(0, 0.12);
       shape.bezierCurveTo(0.45, 1.35, 2.05, 1.55, 2.35, 0.78);
       shape.bezierCurveTo(2.52, 0.34, 1.95, -0.05, 0, -0.04);
-
-      const geo = new THREE.ShapeGeometry(shape, 24);
+      const geo = new THREE.ShapeGeometry(shape, 20);
       const pos = geo.attributes.position;
       const uv = geo.attributes.uv;
-
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
         const y = pos.getY(i);
-        const zArch = Math.sin((x / 2.4) * Math.PI) * 0.22 + Math.max(0, y) * 0.12;
-        pos.setZ(i, zArch);
-
-        const u = THREE.MathUtils.clamp(x / 2.45, 0, 1);
-        const v = THREE.MathUtils.clamp(0.52 + (y / 1.55) * 0.46, 0.5, 1);
-        uv.setXY(i, u, v);
+        pos.setZ(i, Math.sin((x / 2.4) * Math.PI) * 0.22 + Math.max(0, y) * 0.12);
+        uv.setXY(i, THREE.MathUtils.clamp(x / 2.45, 0, 1), THREE.MathUtils.clamp(0.52 + (y / 1.55) * 0.46, 0.5, 1));
       }
-
       geo.computeVertexNormals();
       return geo;
     }
@@ -420,22 +1228,15 @@
       shape.bezierCurveTo(1.35, -0.02, 2.05, -0.45, 1.72, -1.18);
       shape.bezierCurveTo(1.42, -1.78, 0.48, -1.65, 0, -0.78);
       shape.closePath();
-
-      const geo = new THREE.ShapeGeometry(shape, 20);
+      const geo = new THREE.ShapeGeometry(shape, 18);
       const pos = geo.attributes.position;
       const uv = geo.attributes.uv;
-
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
         const y = pos.getY(i);
-        const zArch = Math.sin((x / 1.9) * Math.PI) * 0.18 + Math.abs(Math.min(0, y)) * 0.08;
-        pos.setZ(i, zArch);
-
-        const u = THREE.MathUtils.clamp(x / 2.0, 0, 1);
-        const v = THREE.MathUtils.clamp(0.48 + (y / 1.75) * 0.46, 0.02, 0.5);
-        uv.setXY(i, u, v);
+        pos.setZ(i, Math.sin((x / 1.9) * Math.PI) * 0.18 + Math.abs(Math.min(0, y)) * 0.08);
+        uv.setXY(i, THREE.MathUtils.clamp(x / 2.0, 0, 1), THREE.MathUtils.clamp(0.48 + (y / 1.75) * 0.46, 0.02, 0.5));
       }
-
       geo.computeVertexNormals();
       return geo;
     }
@@ -449,103 +1250,774 @@
       ['#06d6a0', '#4cc9f0', '#f8f9fa']
     ];
 
-    const mats = palettes.map(([c1, c2, c3]) => {
-      const tex = createWingTexture(c1, c2, c3);
-      return new THREE.MeshStandardMaterial({
-        map: tex,
-        side: THREE.DoubleSide,
-        roughness: 0.35,
-        metalness: 0.05
-      });
-    });
+    const mats = palettes.map(([c1, c2, c3]) => new THREE.MeshStandardMaterial({
+      map: createWingTexture(c1, c2, c3),
+      side: THREE.DoubleSide,
+      roughness: 0.35
+    }));
 
     const forewingGeo = createForewingGeometry();
     const hindwingGeo = createHindwingGeometry();
-
     const bodyGeo = new THREE.CapsuleGeometry(0.085, 1.15, 8, 12);
-    bodyGeo.rotateX(Math.PI / 2);
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0x1e2333,
-      roughness: 0.5
-    });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e2333, roughness: 0.5 });
 
     const antennaCurveL = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.04, 0.06, 0.56),
-      new THREE.Vector3(-0.24, 0.34, 0.88),
-      new THREE.Vector3(-0.42, 0.52, 1.08)
+      new THREE.Vector3(-0.04, 0.56, 0.06),
+      new THREE.Vector3(-0.24, 0.88, 0.24),
+      new THREE.Vector3(-0.42, 1.08, 0.36)
     ]);
     const antennaCurveR = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.04, 0.06, 0.56),
-      new THREE.Vector3(0.24, 0.34, 0.88),
-      new THREE.Vector3(0.42, 0.52, 1.08)
+      new THREE.Vector3(0.04, 0.56, 0.06),
+      new THREE.Vector3(0.24, 0.88, 0.24),
+      new THREE.Vector3(0.42, 1.08, 0.36)
     ]);
     const antennaGeoL = new THREE.TubeGeometry(antennaCurveL, 12, 0.02, 6, false);
     const antennaGeoR = new THREE.TubeGeometry(antennaCurveR, 12, 0.02, 6, false);
 
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
-    const N = isMobile ? 140 : 190;
-    const BX = 40;
-    const BY = 28;
-    const BZ = 16;
-
-    const countEl = document.getElementById('butterflyCount');
-    if (countEl) {
-      countEl.textContent = String(N);
-    }
-
+    const N = isMobile ? 130 : 180;
+    const BX = 40, BY = 28, BZ = 16;
     const butterflies = [];
 
     for (let i = 0; i < N; i++) {
       const group = new THREE.Group();
       const mat = mats[i % mats.length];
-
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      const antennaL = new THREE.Mesh(antennaGeoL, bodyMat);
-      const antennaR = new THREE.Mesh(antennaGeoR, bodyMat);
-      group.add(body, antennaL, antennaR);
+      group.add(
+        new THREE.Mesh(bodyGeo, bodyMat),
+        new THREE.Mesh(antennaGeoL, bodyMat),
+        new THREE.Mesh(antennaGeoR, bodyMat)
+      );
 
       const rightWingGroup = new THREE.Group();
-      const rightFore = new THREE.Mesh(forewingGeo, mat);
-      const rightHind = new THREE.Mesh(hindwingGeo, mat);
-      rightWingGroup.add(rightFore, rightHind);
+      rightWingGroup.add(new THREE.Mesh(forewingGeo, mat), new THREE.Mesh(hindwingGeo, mat));
 
       const leftWingGroup = new THREE.Group();
-      const leftFore = new THREE.Mesh(forewingGeo, mat);
-      const leftHind = new THREE.Mesh(hindwingGeo, mat);
-      leftFore.scale.x = -1;
-      leftHind.scale.x = -1;
-      leftWingGroup.add(leftFore, leftHind);
+      const lf = new THREE.Mesh(forewingGeo, mat);
+      const lh = new THREE.Mesh(hindwingGeo, mat);
+      lf.scale.x = -1;
+      lh.scale.x = -1;
+      leftWingGroup.add(lf, lh);
 
       group.add(rightWingGroup, leftWingGroup);
 
       const s = 0.45 + Math.pow(Math.random(), 2.2) * 1.15;
       group.scale.setScalar(s);
-
-      const baseY = (Math.random() * 2 - 1) * BY;
-      group.position.set(
-        (Math.random() * 2 - 1) * BX,
-        baseY,
-        (Math.random() * 2 - 1) * BZ
-      );
-
+      group.position.set((Math.random() * 2 - 1) * BX, (Math.random() * 2 - 1) * BY, (Math.random() * 2 - 1) * BZ);
       group.rotation.order = 'YXZ';
-      scene.add(group);
+      butterflySceneGroup.add(group);
 
       butterflies.push({
         group,
         rightWingGroup,
         leftWingGroup,
-        rightHind,
-        leftHind,
         sp: 2 + Math.random() * 3,
         ph: Math.random() * Math.PI * 2,
-        tilt: (Math.random() * 2 - 1) * 0.35,
+        tilt: (Math.random() * 2 - 1) * 0.22,
         wf: 6.5 + Math.random() * 5.5,
         wph: Math.random() * Math.PI * 2,
         driftSpeed: 0.015 + Math.random() * 0.025
       });
     }
 
+    // ==========================================
+    // 5. สร้างฉากที่ 2: มองดูมะพร้าวตก + แม่น้ำ + พื้นภูมิประเทศ
+    // ==========================================
+    function heightCanvasToNormalTexture(heightCanvas, strength = 2.5, repeatX = 1, repeatY = 1) {
+      const w = heightCanvas.width;
+      const h = heightCanvas.height;
+      const srcCtx = heightCanvas.getContext('2d');
+      const src = srcCtx.getImageData(0, 0, w, h).data;
+
+      const normCanvas = document.createElement('canvas');
+      normCanvas.width = w;
+      normCanvas.height = h;
+      const dstCtx = normCanvas.getContext('2d');
+      const dstImg = dstCtx.createImageData(w, h);
+      const dst = dstImg.data;
+
+      const getLum = (x, y) => {
+        const wx = ((x % w) + w) % w;
+        const wy = ((y % h) + h) % h;
+        return src[(wy * w + wx) * 4] / 255;
+      };
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = (getLum(x + 1, y) - getLum(x - 1, y)) * strength;
+          const dy = (getLum(x, y + 1) - getLum(x, y - 1)) * strength;
+          let nx = -dx;
+          let ny = -dy;
+          let nz = 1.0;
+          const len = Math.hypot(nx, ny, nz);
+          nx /= len;
+          ny /= len;
+          nz /= len;
+
+          const idx = (y * w + x) * 4;
+          dst[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+          dst[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+          dst[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+          dst[idx + 3] = 255;
+        }
+      }
+      dstCtx.putImageData(dstImg, 0, 0);
+
+      const tex = new THREE.CanvasTexture(normCanvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      return tex;
+    }
+
+    function createTrunkTextureSet() {
+      const w = 512;
+      const h = 1024;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = w;
+      colorCanvas.height = h;
+      const ctx = colorCanvas.getContext('2d');
+
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = w;
+      heightCanvas.height = h;
+      const hCtx = heightCanvas.getContext('2d');
+
+      const baseGrad = ctx.createLinearGradient(0, 0, w, 0);
+      baseGrad.addColorStop(0, '#6e492d');
+      baseGrad.addColorStop(0.5, '#865b3a');
+      baseGrad.addColorStop(1, '#684429');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      hCtx.fillStyle = '#808080';
+      hCtx.fillRect(0, 0, w, h);
+
+      const ringStep = 36;
+      for (let y = 0; y < h; y += ringStep) {
+        const wave = Math.sin((y / h) * Math.PI * 6) * 4;
+
+        ctx.fillStyle = 'rgba(34, 18, 8, 0.48)';
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.quadraticCurveTo(w * 0.5, y + 6 + wave, w, y);
+        ctx.lineTo(w, y + 11);
+        ctx.quadraticCurveTo(w * 0.5, y + 17 + wave, 0, y + 11);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(186, 146, 108, 0.32)';
+        ctx.fillRect(0, y + 11, w, 7);
+
+        hCtx.fillStyle = '#383838';
+        hCtx.fillRect(0, y, w, 9);
+        hCtx.fillStyle = '#d4d4d4';
+        hCtx.fillRect(0, y + 9, w, 10);
+      }
+
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        const fh = 14 + Math.random() * 44;
+        const dark = Math.random() > 0.45;
+        ctx.fillStyle = dark ? 'rgba(28, 14, 6, 0.22)' : 'rgba(195, 162, 128, 0.16)';
+        ctx.fillRect(x, y, 1.5 + Math.random() * 1.5, fh);
+
+        hCtx.fillStyle = dark ? 'rgba(40, 40, 40, 0.28)' : 'rgba(220, 220, 220, 0.24)';
+        hCtx.fillRect(x, y, 2, fh);
+      }
+
+      for (let m = 0; m < 45; m++) {
+        const mx = Math.random() * w;
+        const my = Math.random() * h;
+        const mr = 10 + Math.random() * 24;
+        const mossGrad = ctx.createRadialGradient(mx, my, 1, mx, my, mr);
+        mossGrad.addColorStop(0, 'rgba(88, 118, 66, 0.22)');
+        mossGrad.addColorStop(1, 'rgba(88, 118, 66, 0)');
+        ctx.fillStyle = mossGrad;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(1, 3);
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 3.2, 1, 3);
+      return { map, normalMap };
+    }
+
+    function createPalmLeafTexture() {
+      const w = 256;
+      const h = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#1f6e30');
+      grad.addColorStop(0.5, '#2f8f42');
+      grad.addColorStop(1, '#4db358');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(185, 228, 130, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, 0);
+      ctx.lineTo(w * 0.5, h);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(15, 58, 22, 0.24)';
+      ctx.lineWidth = 1.5;
+      for (let y = 0; y < h; y += 6) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 10);
+        ctx.lineTo(w * 0.5, y);
+        ctx.lineTo(w, y + 10);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSandTextureSet() {
+      const size = 512;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = size;
+      heightCanvas.height = size;
+      const hCtx = heightCanvas.getContext('2d');
+
+      ctx.fillStyle = '#fff9eb';
+      ctx.fillRect(0, 0, size, size);
+
+      hCtx.fillStyle = '#808080';
+      hCtx.fillRect(0, 0, size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x += 2) {
+          const nx = (x / size) * Math.PI * 2;
+          const ny = (y / size) * Math.PI * 2;
+          const ripple = Math.sin(ny * 10 + Math.sin(nx * 2) * 1.4) * 0.5 + 0.5;
+          const shade = Math.round(236 + ripple * 19);
+          ctx.fillStyle = `rgb(${shade}, ${shade - 4}, ${shade - 12})`;
+          ctx.fillRect(x, y, 2, 1);
+
+          const hVal = Math.round(95 + ripple * 65);
+          hCtx.fillStyle = `rgb(${hVal}, ${hVal}, ${hVal})`;
+          hCtx.fillRect(x, y, 2, 1);
+        }
+      }
+
+      for (let i = 0; i < 22000; i++) {
+        const sx = Math.random() * size;
+        const sy = Math.random() * size;
+        const r = Math.random();
+        if (r < 0.45) {
+          ctx.fillStyle = 'rgba(175, 138, 86, 0.24)';
+          hCtx.fillStyle = 'rgba(55, 55, 55, 0.35)';
+        } else if (r < 0.9) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          hCtx.fillStyle = 'rgba(215, 215, 215, 0.35)';
+        } else {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(110, 88, 64, 0.35)' : 'rgba(255, 240, 230, 0.65)';
+          hCtx.fillStyle = 'rgba(245, 245, 245, 0.5)';
+        }
+        ctx.fillRect(sx, sy, 1.6, 1.6);
+        hCtx.fillRect(sx, sy, 1.6, 1.6);
+      }
+
+      const repeat = 18;
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(repeat, repeat);
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 2.2, repeat, repeat);
+      return { map, normalMap };
+    }
+
+    function createCoconutShellTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 1100; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.strokeStyle = Math.random() > 0.4 ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + (Math.random() - 0.5) * 14, y + 18, x + (Math.random() - 0.5) * 8, y + 36);
+        ctx.stroke();
+      }
+
+      for (let k = 0; k < 3; k++) {
+        const rx = (k / 3) * 256 + 42;
+        const grad = ctx.createLinearGradient(rx - 22, 0, rx + 22, 0);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.5, 'rgba(0,0,0,0.18)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(rx - 22, 0, 44, 256);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRiverTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 512, 0);
+      grad.addColorStop(0, '#0096c7');
+      grad.addColorStop(0.5, '#2ec4b6');
+      grad.addColorStop(1, '#0077b6');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const w = 18 + Math.random() * 45;
+        ctx.strokeStyle = Math.random() > 0.35 ? 'rgba(255, 255, 255, 0.24)' : 'rgba(144, 224, 239, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + w * 0.5, y + 4, x + w, y);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 6);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function getRiverCenterX(z) {
+      return Math.sin(z * 0.11 + 0.6) * 5.5 + 1.5;
+    }
+
+    function getTerrainHeightAt(x, z) {
+      const riverX = getRiverCenterX(z);
+      const distRiver = Math.abs(x - riverX);
+      const riverHalfWidth = 3.2;
+
+      let riverDip = 0;
+      if (distRiver < riverHalfWidth + 2.5) {
+        const factor = 1 - THREE.MathUtils.clamp(distRiver / (riverHalfWidth + 2.5), 0, 1);
+        riverDip = -2.4 * Math.pow(factor, 1.6);
+      }
+
+      const mound =
+        Math.cos(x * 0.08) * Math.cos(z * 0.08) * 0.85 +
+        Math.sin(x * 0.18 + z * 0.14) * 0.22;
+
+      return -9.2 + mound + riverDip;
+    }
+
+    const terrainGeo = new THREE.PlaneGeometry(130, 130, 110, 110);
+    terrainGeo.rotateX(-Math.PI / 2);
+
+    const tPos = terrainGeo.attributes.position;
+    const colors = new Float32Array(tPos.count * 3);
+
+    const sandColor = new THREE.Color(0xf4d597);
+    const wetBankColor = new THREE.Color(0xd4ac63);
+    const grassTintColor = new THREE.Color(0xb8d88b);
+
+    for (let i = 0; i < tPos.count; i++) {
+      const x = tPos.getX(i);
+      const z = tPos.getZ(i);
+      const y = getTerrainHeightAt(x, z);
+      tPos.setY(i, y);
+
+      const riverX = getRiverCenterX(z);
+      const distRiver = Math.abs(x - riverX);
+
+      const c = sandColor.clone();
+      if (distRiver < 4.4) {
+        c.lerp(wetBankColor, THREE.MathUtils.clamp(1 - distRiver / 4.4, 0, 1) * 0.78);
+      } else if (distRiver > 7.5 && y > -9.15) {
+        c.lerp(grassTintColor, 0.25);
+      }
+
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+
+    const sandTexSet = createSandTextureSet();
+    const terrainMat = new THREE.MeshStandardMaterial({
+      map: sandTexSet.map,
+      normalMap: sandTexSet.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      vertexColors: true,
+      roughness: 0.9,
+      metalness: 0.02
+    });
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    terrainMesh.receiveShadow = true;
+    coconutSceneGroup.add(terrainMesh);
+
+    const riverTex = createRiverTexture();
+    const riverGeo = new THREE.PlaneGeometry(16, 130, 32, 90);
+    riverGeo.rotateX(-Math.PI / 2);
+    const rPos = riverGeo.attributes.position;
+    for (let i = 0; i < rPos.count; i++) {
+      const localX = rPos.getX(i);
+      const z = rPos.getZ(i);
+      const centerX = getRiverCenterX(z);
+      rPos.setX(i, centerX + localX);
+      rPos.setY(i, -9.85);
+    }
+    riverGeo.computeVertexNormals();
+
+    const riverMat = new THREE.MeshStandardMaterial({
+      map: riverTex,
+      roughness: 0.16,
+      metalness: 0.22,
+      transparent: true,
+      opacity: 0.92
+    });
+    const riverMesh = new THREE.Mesh(riverGeo, riverMat);
+    riverMesh.receiveShadow = true;
+    coconutSceneGroup.add(riverMesh);
+
+    const rockGeo = new THREE.DodecahedronGeometry(0.65, 1);
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a7d82, roughness: 0.85 });
+    for (let r = 0; r < 26; r++) {
+      const rz = -35 + r * 2.6;
+      const side = r % 2 === 0 ? -1 : 1;
+      const rx = getRiverCenterX(rz) + side * (3.6 + Math.random() * 1.4);
+      const ry = getTerrainHeightAt(rx, rz);
+      const rock = new THREE.Mesh(rockGeo, rockMat);
+      const sc = 0.55 + Math.random() * 0.85;
+      rock.scale.set(sc * 1.2, sc * 0.65, sc);
+      rock.position.set(rx, ry + sc * 0.2, rz);
+      rock.rotation.set(Math.random(), Math.random(), Math.random());
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      coconutSceneGroup.add(rock);
+    }
+
+    const trunkTexSet = createTrunkTextureSet();
+    const palmLeafTex = createPalmLeafTexture();
+    const cocoShellTex = createCoconutShellTexture();
+
+    const trunkMat = new THREE.MeshStandardMaterial({
+      map: trunkTexSet.map,
+      normalMap: trunkTexSet.normalMap,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      roughness: 0.86,
+      metalness: 0.02
+    });
+
+    const leafDarkMat = new THREE.MeshStandardMaterial({
+      map: palmLeafTex,
+      color: 0xdff5e2,
+      side: THREE.DoubleSide,
+      roughness: 0.52
+    });
+
+    const leafBrightMat = new THREE.MeshStandardMaterial({
+      map: palmLeafTex,
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      roughness: 0.46
+    });
+
+    const greenColor = new THREE.Color(0x4ea832);
+    const ripeBrownColor = new THREE.Color(0x633b1c);
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x3b2814, roughness: 0.9 });
+
+    const coconutsPool = [];
+    const sandRipples = [];
+
+    function getRandomCoconutWaitSeconds() {
+      return 60 + Math.random() * (3600 - 60);
+    }
+
+    function createDetailedCoconutMesh() {
+      const cocoGroup = new THREE.Group();
+      const radius = 0.48;
+
+      const bodyGeo = new THREE.SphereGeometry(radius, 28, 28);
+      const pos = bodyGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const angle = Math.atan2(vz, vx);
+        const lobe = 1 + 0.045 * Math.cos(angle * 3) * Math.cos((vy / radius) * (Math.PI / 2));
+        const taper = vy < 0 ? 1 + vy * 0.22 : 1 - vy * 0.08;
+        pos.setXYZ(i, vx * lobe * taper * 0.94, vy * 1.16, vz * lobe * taper * 0.94);
+      }
+      bodyGeo.computeVertexNormals();
+
+      const shellMat = new THREE.MeshStandardMaterial({
+        color: greenColor.clone(),
+        map: cocoShellTex,
+        bumpMap: cocoShellTex,
+        bumpScale: 0.035,
+        roughness: 0.56,
+        metalness: 0.04
+      });
+
+      const shellMesh = new THREE.Mesh(bodyGeo, shellMat);
+      shellMesh.castShadow = true;
+      shellMesh.receiveShadow = true;
+      cocoGroup.add(shellMesh);
+
+      const capGeo = new THREE.CylinderGeometry(0.14, 0.21, 0.085, 14);
+      const capMesh = new THREE.Mesh(capGeo, capMat);
+      capMesh.position.y = 0.54;
+      capMesh.castShadow = true;
+      cocoGroup.add(capMesh);
+
+      cocoGroup.userData.shellMat = shellMat;
+      cocoGroup.userData.halfHeight = radius * 1.16;
+      return cocoGroup;
+    }
+
+    function createRealisticFrond(length, isUpper) {
+      const frondGroup = new THREE.Group();
+
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(length * 0.38, length * 0.16, 0),
+        new THREE.Vector3(length * 0.75, length * 0.04, 0),
+        new THREE.Vector3(length, -length * 0.24, 0)
+      ]);
+      const stemGeo = new THREE.TubeGeometry(curve, 14, 0.045, 6, false);
+      const stemMesh = new THREE.Mesh(stemGeo, leafDarkMat);
+      stemMesh.castShadow = true;
+      frondGroup.add(stemMesh);
+
+      const leafletPairs = 18;
+      const leafletGeo = new THREE.BufferGeometry();
+      const vertices = new Float32Array([
+        0, 0, 0,
+        0.16, -0.05, 0.65,
+        0.04, -0.38, 1.35,
+        -0.08, -0.05, 0.65
+      ]);
+      const uvs = new Float32Array([
+        0.5, 0.0,
+        1.0, 0.5,
+        0.5, 1.0,
+        0.0, 0.5
+      ]);
+      leafletGeo.setIndex([0, 1, 2, 0, 2, 3]);
+      leafletGeo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+      leafletGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      leafletGeo.computeVertexNormals();
+
+      const matToUse = isUpper ? leafBrightMat : leafDarkMat;
+
+      for (let i = 2; i < leafletPairs; i++) {
+        const t = i / leafletPairs;
+        const pt = curve.getPoint(t);
+        const leafScale = Math.sin(t * Math.PI) * 1.15 + 0.25;
+
+        const leftLeaf = new THREE.Mesh(leafletGeo, matToUse);
+        leftLeaf.position.copy(pt);
+        leftLeaf.scale.set(1, leafScale, leafScale);
+        leftLeaf.rotation.z = -0.25;
+        leftLeaf.castShadow = true;
+
+        const rightLeaf = new THREE.Mesh(leafletGeo, matToUse);
+        rightLeaf.position.copy(pt);
+        rightLeaf.scale.set(1, leafScale, -leafScale);
+        rightLeaf.rotation.z = -0.25;
+        rightLeaf.castShadow = true;
+
+        frondGroup.add(leftLeaf, rightLeaf);
+      }
+
+      return frondGroup;
+    }
+
+    function createCoconutTree(x, z, height, leanX, leanZ, scale = 1) {
+      const groundAtTree = getTerrainHeightAt(x, z);
+      const treeGroup = new THREE.Group();
+      treeGroup.position.set(x, groundAtTree - 0.15, z);
+      treeGroup.scale.setScalar(scale);
+
+      const segments = 18;
+      let topPos = new THREE.Vector3(0, 0, 0);
+
+      for (let i = 0; i < segments; i++) {
+        const t = i / segments;
+        const rBottom = 0.56 * (1 - t * 0.48);
+        const rTop = 0.56 * (1 - ((i + 1) / segments) * 0.48);
+        const segH = height / segments;
+
+        const segGeo = new THREE.CylinderGeometry(rTop, rBottom, segH * 1.12, 16);
+        const segMesh = new THREE.Mesh(segGeo, trunkMat);
+        segMesh.castShadow = true;
+        segMesh.receiveShadow = true;
+
+        const curX = Math.pow(t, 1.55) * leanX;
+        const curZ = Math.pow(t, 1.55) * leanZ;
+        const curY = i * segH + segH * 0.5;
+
+        segMesh.position.set(curX, curY, curZ);
+        segMesh.rotation.z = -Math.atan2(leanX * 1.55 * Math.pow(t, 0.55), height);
+        segMesh.rotation.x = Math.atan2(leanZ * 1.55 * Math.pow(t, 0.55), height);
+        treeGroup.add(segMesh);
+
+        if (i === segments - 1) {
+          topPos.set(curX, curY + segH * 0.5, curZ);
+        }
+      }
+
+      const crownGroup = new THREE.Group();
+      crownGroup.position.copy(topPos);
+      treeGroup.add(crownGroup);
+
+      for (let f = 0; f < 8; f++) {
+        const frond = createRealisticFrond(5.4, false);
+        frond.rotation.y = (f / 8) * Math.PI * 2;
+        frond.rotation.z = -0.18 + (f % 2) * 0.1;
+        crownGroup.add(frond);
+      }
+
+      for (let f = 0; f < 6; f++) {
+        const frond = createRealisticFrond(4.3, true);
+        frond.rotation.y = (f / 6) * Math.PI * 2 + 0.45;
+        frond.rotation.z = 0.38;
+        crownGroup.add(frond);
+      }
+
+      for (let c = 0; c < 5; c++) {
+        const cAngle = (c / 5) * Math.PI * 2 + 0.3;
+        const radius = 0.58 + (c % 2) * 0.14;
+        const offsetY = -0.35 - (c % 2) * 0.22;
+        const offset = new THREE.Vector3(Math.cos(cAngle) * radius, offsetY, Math.sin(cAngle) * radius);
+
+        const cocoMesh = createDetailedCoconutMesh();
+        cocoMesh.scale.setScalar(scale);
+        coconutSceneGroup.add(cocoMesh);
+
+        const worldAnchor = new THREE.Vector3(
+          x + topPos.x * scale + offset.x * scale,
+          (groundAtTree - 0.15) + topPos.y * scale + offset.y * scale,
+          z + topPos.z * scale + offset.z * scale
+        );
+
+        cocoMesh.position.copy(worldAnchor);
+        cocoMesh.rotation.z = -Math.cos(cAngle) * 0.25;
+        cocoMesh.rotation.x = Math.sin(cAngle) * 0.25;
+
+        coconutsPool.push({
+          mesh: cocoMesh,
+          scale,
+          anchor: worldAnchor,
+          baseRotX: cocoMesh.rotation.x,
+          baseRotZ: cocoMesh.rotation.z,
+          state: 'hanging',
+          timer: getRandomCoconutWaitSeconds(),
+          vy: 0,
+          vx: 0,
+          vz: 0,
+          bounceCount: 0
+        });
+      }
+
+      coconutSceneGroup.add(treeGroup);
+      return crownGroup;
+    }
+
+    const treeCrowns = [
+      createCoconutTree(-7.2, -1.5, 15.8, 2.3, 1.0, 1.05),
+      createCoconutTree(8.5, -3.5, 17.2, -2.5, 1.3, 1.1),
+      createCoconutTree(-5.4, -8.5, 14.5, 1.5, 1.8, 0.96)
+    ];
+
+    const rippleGeo = new THREE.RingGeometry(0.45, 0.72, 28);
+    rippleGeo.rotateX(-Math.PI / 2);
+
+    function spawnImpactRing(x, y, z) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xfff5d6,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(rippleGeo, mat);
+      ring.position.set(x, y + 0.04, z);
+      coconutSceneGroup.add(ring);
+      sandRipples.push({ mesh: ring, age: 0 });
+    }
+
+    // ==========================================
+    // 6. สลับโหมดฉาก (Butterflies <-> Coconuts)
+    // ==========================================
+    const btnModeButterflies = document.getElementById('btnModeButterflies');
+    const btnModeCoconuts = document.getElementById('btnModeCoconuts');
+    const heroTitle = document.getElementById('heroTitle');
+
+    function switchMode(mode) {
+      currentMode = mode;
+      audioEngine.setMode(mode);
+      timerDisplay.textContent = formatDuration(saveData.times[currentMode]);
+
+      if (mode === 'butterflies') {
+        btnModeButterflies.classList.add('active');
+        btnModeCoconuts.classList.remove('active');
+        butterflySceneGroup.visible = true;
+        coconutSceneGroup.visible = false;
+        scene.fog.color.setHex(0x67c5f3);
+        renderer.setClearColor(0x67c5f3, 1);
+        heroTitle.innerHTML = 'Butterflies<br />Garden';
+      } else {
+        btnModeCoconuts.classList.add('active');
+        btnModeButterflies.classList.remove('active');
+        butterflySceneGroup.visible = false;
+        coconutSceneGroup.visible = true;
+        scene.fog.color.setHex(0x88d4f2);
+        renderer.setClearColor(0x88d4f2, 1);
+        heroTitle.innerHTML = 'Coconut<br />Watch';
+      }
+
+      if (lbPanel.classList.contains('is-open')) {
+        activeLbTab = mode;
+        updateLbTabsUI();
+        renderLeaderboard();
+      }
+    }
+
+    btnModeButterflies.addEventListener('click', () => switchMode('butterflies'));
+    btnModeCoconuts.addEventListener('click', () => switchMode('coconuts'));
+
+    // ==========================================
+    // 7. Animation Loop หลัก
+    // ==========================================
     const pointer = { x: 0, y: 0 };
     window.addEventListener('pointermove', (e) => {
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -560,42 +2032,130 @@
 
     const clock = new THREE.Clock();
 
-    function animate(now = performance.now()) {
+    function animate() {
       requestAnimationFrame(animate);
-      updateTimer(now);
+      const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
 
-      for (let i = 0; i < butterflies.length; i++) {
-        const b = butterflies[i];
+      if (currentMode === 'butterflies') {
+        for (let i = 0; i < butterflies.length; i++) {
+          const b = butterflies[i];
+          const flap = Math.sin(t * b.wf + b.wph) * 0.78;
+          b.rightWingGroup.rotation.y = -flap;
+          b.leftWingGroup.rotation.y = flap;
 
-        const flap = Math.sin(t * b.wf + b.wph) * 0.78;
-        const hindLag = Math.sin(t * b.wf + b.wph - 0.35) * 0.14;
+          const angle = t * 0.35 * b.driftSpeed * 25 + b.ph;
+          b.group.position.x += Math.cos(angle) * b.driftSpeed + Math.sin(t * b.sp * 0.3 + b.ph) * 0.015;
+          b.group.position.y += Math.sin(t * b.sp * 0.5 + b.ph) * 0.02 + Math.cos(t * b.wf + b.wph) * 0.008;
+          b.group.position.z += Math.sin(angle) * b.driftSpeed;
 
-        b.rightWingGroup.rotation.y = -flap;
-        b.leftWingGroup.rotation.y = flap;
-        b.rightHind.rotation.z = -hindLag;
-        b.leftHind.rotation.z = hindLag;
+          b.group.rotation.y = Math.sin(angle) * 0.75;
+          b.group.rotation.z = b.tilt + Math.sin(t * 2 + b.ph) * 0.06;
+          b.group.rotation.x = 0.12 + Math.sin(t * b.wf + b.wph) * 0.05;
 
-        const angle = t * 0.35 * b.driftSpeed * 25 + b.ph;
-        b.group.position.x += Math.cos(angle) * b.driftSpeed + Math.sin(t * b.sp * 0.3 + b.ph) * 0.015;
-        b.group.position.y += Math.sin(t * b.sp * 0.5 + b.ph) * 0.02 + Math.cos(t * b.wf + b.wph) * 0.008;
-        b.group.position.z += Math.sin(angle) * b.driftSpeed;
+          if (b.group.position.x > BX) b.group.position.x = -BX;
+          if (b.group.position.x < -BX) b.group.position.x = BX;
+          if (b.group.position.y > BY) b.group.position.y = -BY;
+          if (b.group.position.y < -BY) b.group.position.y = BY;
+          if (b.group.position.z > BZ) b.group.position.z = -BZ;
+          if (b.group.position.z < -BZ) b.group.position.z = BZ;
+        }
 
-        b.group.rotation.y = -angle + Math.PI / 2;
-        b.group.rotation.z = b.tilt + Math.sin(t * 2 + b.ph) * 0.08;
-        b.group.rotation.x = Math.sin(t * b.wf + b.wph) * 0.06;
+        camera.position.x += (pointer.x * 3.5 - camera.position.x) * 0.04;
+        camera.position.y += (pointer.y * 2.5 - camera.position.y) * 0.04;
+        camera.position.z += (28 - camera.position.z) * 0.04;
+        camera.lookAt(0, 0, 0);
+      } else {
+        treeCrowns.forEach((crown, idx) => {
+          crown.rotation.z = Math.sin(t * 1.05 + idx) * 0.038;
+          crown.rotation.x = Math.cos(t * 0.85 + idx) * 0.028;
+        });
 
-        if (b.group.position.x > BX) b.group.position.x = -BX;
-        if (b.group.position.x < -BX) b.group.position.x = BX;
-        if (b.group.position.y > BY) b.group.position.y = -BY;
-        if (b.group.position.y < -BY) b.group.position.y = BY;
-        if (b.group.position.z > BZ) b.group.position.z = -BZ;
-        if (b.group.position.z < -BZ) b.group.position.z = BZ;
+        riverTex.offset.y -= dt * 0.28;
+        riverTex.offset.x = Math.sin(t * 0.6) * 0.04;
+
+        coconutsPool.forEach((c) => {
+          c.timer -= dt;
+          const shellMat = c.mesh.userData.shellMat;
+          const halfH = c.mesh.userData.halfHeight * c.scale;
+          const surfaceY = getTerrainHeightAt(c.mesh.position.x, c.mesh.position.z);
+          const restingY = Math.max(surfaceY, -9.85) + halfH * 0.85;
+
+          if (c.state === 'hanging') {
+            if (c.timer < 15.0) {
+              shellMat.color.lerp(ripeBrownColor, dt * 0.25);
+            }
+            if (c.timer <= 0) {
+              c.state = 'wobbling';
+              c.timer = 1.4;
+            }
+          } else if (c.state === 'wobbling') {
+            c.mesh.position.x = c.anchor.x + Math.sin(t * 42) * 0.09;
+            if (c.timer <= 0) {
+              c.state = 'falling';
+              c.vy = 0;
+              c.vx = (Math.random() - 0.5) * 1.3;
+              c.vz = (Math.random() - 0.5) * 1.3;
+              c.bounceCount = 0;
+            }
+          } else if (c.state === 'falling') {
+            c.vy -= 22.0 * dt;
+            c.mesh.position.y += c.vy * dt;
+            c.mesh.position.x += c.vx * dt;
+            c.mesh.position.z += c.vz * dt;
+            c.mesh.rotation.x += 4.5 * dt;
+            c.mesh.rotation.z += 3.2 * dt;
+
+            if (c.mesh.position.y <= restingY) {
+              c.mesh.position.y = restingY;
+              if (c.bounceCount === 0) {
+                const landedInWater = surfaceY < -9.85;
+                audioEngine.playCoconutImpact(landedInWater, c.mesh.position.x);
+                spawnImpactRing(c.mesh.position.x, Math.max(surfaceY, -9.85), c.mesh.position.z);
+                saveData.coconutsFallen += 1;
+                coconutFallenCountEl.textContent = String(saveData.coconutsFallen);
+                persistSaveData();
+              }
+              c.bounceCount++;
+              if (c.bounceCount <= 2) {
+                c.vy = Math.abs(c.vy) * 0.28;
+                c.vx *= 0.5;
+                c.vz *= 0.5;
+              } else {
+                c.state = 'grounded';
+                c.timer = 8.0;
+              }
+            }
+          } else if (c.state === 'grounded') {
+            c.mesh.position.y = restingY;
+            if (c.timer <= 0) {
+              c.state = 'hanging';
+              c.mesh.position.copy(c.anchor);
+              c.mesh.rotation.set(c.baseRotX, 0, c.baseRotZ);
+              shellMat.color.copy(greenColor);
+              c.timer = getRandomCoconutWaitSeconds();
+            }
+          }
+        });
+
+        for (let i = sandRipples.length - 1; i >= 0; i--) {
+          const r = sandRipples[i];
+          r.age += dt;
+          const s = 1 + r.age * 3.5;
+          r.mesh.scale.set(s, s, 1);
+          r.mesh.material.opacity = Math.max(0, 0.85 - r.age * 1.1);
+          if (r.age > 0.8) {
+            coconutSceneGroup.remove(r.mesh);
+            r.mesh.material.dispose();
+            sandRipples.splice(i, 1);
+          }
+        }
+
+        camera.position.x += (pointer.x * 4.2 - camera.position.x) * 0.04;
+        camera.position.y += (pointer.y * 2.5 - 1.0 - camera.position.y) * 0.04;
+        camera.position.z += (25 - camera.position.z) * 0.04;
+        camera.lookAt(0, -1.5, 0);
       }
-
-      camera.position.x += (pointer.x * 3.5 - camera.position.x) * 0.04;
-      camera.position.y += (pointer.y * 2.5 - camera.position.y) * 0.04;
-      camera.lookAt(0, 0, 0);
 
       renderer.render(scene, camera);
     }
