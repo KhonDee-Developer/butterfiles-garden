@@ -215,7 +215,7 @@
 
     /* กระดานบอร์ดโลก */
     .leaderboard-panel {
-      width: min(350px, calc(100vw - 32px));
+      width: min(370px, calc(100vw - 32px));
     }
 
     .player-name-box {
@@ -256,7 +256,7 @@
 
     .lb-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       margin-bottom: 10px;
       background: rgba(0, 0, 0, 0.25);
@@ -265,15 +265,16 @@
     }
 
     .lb-tab {
-      padding: 6px 8px;
+      padding: 6px 6px;
       border: none;
       border-radius: 7px;
       background: transparent;
       color: rgba(255, 255, 255, 0.75);
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
     }
 
     .lb-tab.active {
@@ -420,7 +421,7 @@
       </p>
       <ul class="credits-list">
         <li><strong>แรงบันดาลใจ:</strong> SITHUB (3D Butterfly Hero Section)</li>
-        <li><strong>เทคโนโลยี:</strong> Three.js, Web Audio DSP, Auto-Save Storage</li>
+        <li><strong>เทคโนโลยี:</strong> Three.js, Web Audio DSP, Firebase Realtime DB</li>
         <li><strong>สถิติมะพร้าวที่ตกแล้ว:</strong> <span id="coconutFallenCount">0</span> ลูก</li>
       </ul>
     </aside>
@@ -463,12 +464,13 @@
       </div>
 
       <div class="lb-tabs">
-        <button class="lb-tab active" data-lb-mode="butterflies" type="button">🦋 สวนผีเสื้อ</button>
+        <button class="lb-tab active" data-lb-mode="all" type="button">🌍 รวมทั้งหมด</button>
+        <button class="lb-tab" data-lb-mode="butterflies" type="button">🦋 สวนผีเสื้อ</button>
         <button class="lb-tab" data-lb-mode="coconuts" type="button">🥥 ดูมะพร้าวตก</button>
       </div>
 
       <ul id="lbList" class="lb-list"></ul>
-      <div class="lb-footer">บันทึกเวลาอัตโนมัติทุกวินาที • กระดานสถิติ</div>
+      <div class="lb-footer">ซิงค์เวลาผู้เล่นทุกคนแบบเรียลไทม์ • บันทึกอัตโนมัติ</div>
     </aside>
   </div>
 
@@ -493,6 +495,8 @@
 
   <script type="module">
     import * as THREE from 'three';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
     // ==========================================
     // 0. ระบบเสียงผ่อนคลายระดับสตูดิโอ (Web Audio DSP + Stereo Reverb)
@@ -517,7 +521,6 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AudioCtx();
 
-        // Master Compressor ป้องกันเสียงแตกและทำให้เสียงนุ่มนวลสม่ำเสมอ
         const compressor = this.ctx.createDynamicsCompressor();
         compressor.threshold.value = -18;
         compressor.knee.value = 24;
@@ -530,7 +533,6 @@
         compressor.connect(this.masterGain);
         this.masterGain.connect(this.ctx.destination);
 
-        // สร้าง Stereo Convolution Reverb (เสียงก้องกังวานธรรมชาติ)
         this.reverbNode = this.ctx.createConvolver();
         this.reverbNode.buffer = this.createImpulseResponse(3.4, 2.4);
         this.reverbGain = this.ctx.createGain();
@@ -538,7 +540,6 @@
         this.reverbNode.connect(this.reverbGain);
         this.reverbGain.connect(compressor);
 
-        // Bus แยกสำหรับแต่ละโหมด
         this.butterflyGain = this.ctx.createGain();
         this.butterflyGain.gain.value = this.mode === 'butterflies' ? 0.85 : 0.0;
         this.butterflyGain.connect(compressor);
@@ -547,12 +548,10 @@
         this.coconutGain.gain.value = this.mode === 'coconuts' ? 0.85 : 0.0;
         this.coconutGain.connect(compressor);
 
-        // 1) บรรยากาศสวนผีเสื้อ: ลมสเตอริโอ + คอร์ดเปียโนไฟฟ้าอบอุ่น + เสียงนกร้องใสๆ
         this.setupStereoWind(this.butterflyGain, 380, 0.14);
         this.startAmbientPianoPad();
         this.startForestBirds();
 
-        // 2) บรรยากาศมองดูมะพร้าวตก: ลำธารไหลลึก + เสียงระลอกน้ำใส + ใบมะพร้าวพริ้วลม
         this.setupRiverStream();
         this.setupStereoWind(this.coconutGain, 680, 0.13);
         this.startWaterSparkles();
@@ -635,7 +634,6 @@
       setupRiverStream() {
         const noiseBuf = this.createPinkNoiseBuffer(8);
 
-        // ชั้นที่ 1: เสียงสายน้ำไหลลึกนุ่ม (Low Water Flow)
         const lowSrc = this.ctx.createBufferSource();
         lowSrc.buffer = noiseBuf;
         lowSrc.loop = true;
@@ -652,7 +650,6 @@
         lowGain.connect(this.coconutGain);
         lowSrc.start();
 
-        // ชั้นที่ 2: เสียงระลอกน้ำกระทบโขดหินริมตลิ่ง (Mid Ripple)
         const midSrc = this.ctx.createBufferSource();
         midSrc.buffer = noiseBuf;
         midSrc.loop = true;
@@ -681,7 +678,6 @@
         rippleLfo.start();
       }
 
-      // เสียงหยดน้ำ/ฟองน้ำใสๆ ในลำธาร
       startWaterSparkles() {
         const playDroplet = () => {
           if (!this.ctx || !this.isEnabled || this.mode !== 'coconuts') return;
@@ -715,21 +711,18 @@
         }, 900));
       }
 
-      // คอร์ดเปียโนไฟฟ้า & ฮาร์ปนุ่มละมุนสำหรับสวนผีเสื้อ
       startAmbientPianoPad() {
-        // คอร์ดอบอุ่น: Fmaj9 -> Cmaj9 -> Am9 -> G6
         const chords = [
-          [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
-          [130.81, 196.00, 246.94, 293.66, 329.63], // Cmaj9
-          [220.00, 261.63, 329.63, 392.00, 493.88], // Am9
-          [196.00, 246.94, 293.66, 329.63, 440.00]  // G6/9
+          [174.61, 220.00, 261.63, 329.63, 392.00],
+          [130.81, 196.00, 246.94, 293.66, 329.63],
+          [220.00, 261.63, 329.63, 392.00, 493.88],
+          [196.00, 246.94, 293.66, 329.63, 440.00]
         ];
 
         const playWarmNote = (freq, delaySec, durationSec, panVal, peakGain) => {
           if (!this.ctx || !this.isEnabled || this.mode !== 'butterflies') return;
           const start = this.ctx.currentTime + delaySec;
 
-          // ผสม Sine + Triangle กรองเสียงแหลมออกให้ได้โทน Felt Piano นุ่มลึก
           const osc1 = this.ctx.createOscillator();
           osc1.type = 'sine';
           osc1.frequency.setValueAtTime(freq, start);
@@ -783,7 +776,6 @@
         this.timers.push(setInterval(triggerChordProgression, 5800));
       }
 
-      // เสียงนกร้องธรรมชาติในสวนผีเสื้อ
       startForestBirds() {
         const chirp = () => {
           if (!this.ctx || !this.isEnabled || this.mode !== 'butterflies') return;
@@ -822,7 +814,6 @@
         }, 4200));
       }
 
-      // เสียงลูกมะพร้าวตก (แยกเสียงตกบนพื้นทราย vs ตกลงแม่น้ำ)
       playCoconutImpact(inWater = false, xPos = 0) {
         if (!this.ctx || !this.isEnabled || this.mode !== 'coconuts') return;
         const now = this.ctx.currentTime;
@@ -830,7 +821,6 @@
         panner.pan.value = THREE.MathUtils.clamp(xPos / 12, -0.8, 0.8);
 
         if (inWater) {
-          // เสียงตกน้ำ "จ๋อม" + ฟองน้ำกระเซ็น
           const osc = this.ctx.createOscillator();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(240, now);
@@ -849,7 +839,6 @@
           osc.start(now);
           osc.stop(now + 0.4);
         } else {
-          // เสียงกระแทกพื้นทรายนุ่มลึก + เสียงเม็ดทรายฟุ้ง
           const osc = this.ctx.createOscillator();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(105, now);
@@ -860,7 +849,6 @@
           bodyGain.gain.linearRampToValueAtTime(0.45, now + 0.015);
           bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
 
-          // เสียงเม็ดทรายกระทบเบาๆ
           const sandNoise = this.ctx.createBufferSource();
           sandNoise.buffer = this.createPinkNoiseBuffer(0.4);
           const sandFilter = this.ctx.createBiquadFilter();
@@ -940,14 +928,16 @@
     });
 
     // ==========================================
-    // 1. ระบบบันทึกเวลาอัตโนมัติ & กระดานโลก
+    // 1. ระบบบันทึกเวลาอัตโนมัติ & กระดานโลก (Firebase Realtime DB)
     // ==========================================
-    const STORAGE_KEY = 'zen_garden_world_clean_v3';
-
-    const globalPlayers = {
-      butterflies: [],
-      coconuts: []
+    const firebaseConfig = {
+      databaseURL: "https://YOUR_DATABASE_URL.firebaseio.com"
     };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const STORAGE_KEY = 'zen_garden_world_clean_v3';
 
     function loadSaveData() {
       try {
@@ -967,13 +957,34 @@
 
     const saveData = loadSaveData();
     let currentMode = 'butterflies';
-    let activeLbTab = 'butterflies';
+    let activeLbTab = 'all';
+    let allPlayersData = {};
 
     function persistSaveData() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
       } catch (e) {}
     }
+
+    function syncPlayerToCloud() {
+      const playerRef = ref(db, `players/${saveData.playerId}`);
+      set(playerRef, {
+        name: saveData.playerName,
+        butterflies: Math.floor(saveData.times.butterflies),
+        coconuts: Math.floor(saveData.times.coconuts),
+        total: Math.floor(saveData.times.butterflies + saveData.times.coconuts),
+        coconutsFallen: Number(saveData.coconutsFallen || 0),
+        updatedAt: Date.now()
+      }).catch((err) => console.error('Sync error:', err));
+    }
+
+    const playersRef = ref(db, 'players');
+    onValue(playersRef, (snapshot) => {
+      allPlayersData = snapshot.val() || {};
+      if (lbPanel.classList.contains('is-open')) {
+        renderLeaderboard();
+      }
+    });
 
     function formatDuration(totalSec) {
       const s = Math.floor(totalSec);
@@ -997,17 +1008,36 @@
       if (val) {
         saveData.playerName = val;
         persistSaveData();
+        syncPlayerToCloud();
         renderLeaderboard();
       }
     });
 
     function renderLeaderboard() {
-      const list = [...globalPlayers[activeLbTab]];
-      list.push({
-        id: saveData.playerId,
-        name: `${saveData.playerName} (คุณ)`,
-        seconds: Math.floor(saveData.times[activeLbTab]),
-        isMe: true
+      const mergedPlayers = {
+        ...allPlayersData,
+        [saveData.playerId]: {
+          name: saveData.playerName,
+          butterflies: Math.floor(saveData.times.butterflies),
+          coconuts: Math.floor(saveData.times.coconuts),
+          total: Math.floor(saveData.times.butterflies + saveData.times.coconuts),
+          coconutsFallen: Number(saveData.coconutsFallen || 0)
+        }
+      };
+
+      const list = Object.entries(mergedPlayers).map(([id, data]) => {
+        const isMe = id === saveData.playerId;
+        const scoreSeconds =
+          activeLbTab === 'all'
+            ? (data.total || (data.butterflies || 0) + (data.coconuts || 0))
+            : (data[activeLbTab] || 0);
+
+        return {
+          id,
+          name: isMe ? `${data.name} (คุณ)` : (data.name || 'นักเดินทางนิรนาม'),
+          seconds: scoreSeconds,
+          isMe
+        };
       });
 
       list.sort((a, b) => b.seconds - a.seconds);
@@ -1031,18 +1061,26 @@
       });
     }
 
+    let syncCounter = 0;
     setInterval(() => {
       if (!document.hidden) {
         saveData.times[currentMode] += 1;
         timerDisplay.textContent = formatDuration(saveData.times[currentMode]);
         persistSaveData();
 
-        if (lbPanel.classList.contains('is-open') && activeLbTab === currentMode) {
+        syncCounter++;
+        if (syncCounter >= 5) {
+          syncCounter = 0;
+          syncPlayerToCloud();
+        }
+
+        if (lbPanel.classList.contains('is-open')) {
           renderLeaderboard();
         }
       }
     }, 1000);
 
+    syncPlayerToCloud();
     timerDisplay.textContent = formatDuration(saveData.times[currentMode]);
 
     // ==========================================
@@ -1062,7 +1100,6 @@
       btn.setAttribute('aria-expanded', String(isOpen));
       panel.setAttribute('aria-hidden', String(!isOpen));
       if (isOpen && panel === lbPanel) {
-        activeLbTab = currentMode;
         updateLbTabsUI();
         renderLeaderboard();
       }
@@ -2006,7 +2043,6 @@
       }
 
       if (lbPanel.classList.contains('is-open')) {
-        activeLbTab = mode;
         updateLbTabsUI();
         renderLeaderboard();
       }
@@ -2115,6 +2151,7 @@
                 saveData.coconutsFallen += 1;
                 coconutFallenCountEl.textContent = String(saveData.coconutsFallen);
                 persistSaveData();
+                syncPlayerToCloud();
               }
               c.bounceCount++;
               if (c.bounceCount <= 2) {
