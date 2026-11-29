@@ -2688,7 +2688,7 @@
     btnModeStargaze.addEventListener('click', () => switchMode('stargaze'));
 
     // ==========================================
-    // 6B. ระบบอีเว้นพิเศษระหว่างรอ (ทุก 1 นาที - 1 ชั่วโมง)
+    // 6B. ระบบอีเว้นพิเศษระหว่างรอ (อัปเกรดกราฟิก & เอฟเฟกต์ละมุนระดับพรีเมียม)
     // ==========================================
     const eventBanner = document.getElementById('eventBanner');
     const eventCategoryBadge = document.getElementById('eventCategoryBadge');
@@ -2698,36 +2698,65 @@
     const specialEventGroup = new THREE.Group();
     scene.add(specialEventGroup);
 
-    const rainCount = 900;
+    // 1. ระบบสายฝนแบบเส้นเฉียงตามแรงลม (Rain Streaks) + ละอองฝุ่น/กลีบดอกไม้
+    const rainCount = isMobile ? 550 : 950;
     const rainGeo = new THREE.BufferGeometry();
-    const rainPositions = new Float32Array(rainCount * 3);
+    const rainPositions = new Float32Array(rainCount * 6); // 2 จุด (หัว-ท้าย) ต่อ 1 เส้นฝน
+    const rainSeeds = [];
     for (let i = 0; i < rainCount; i++) {
-      rainPositions[i * 3] = (Math.random() - 0.5) * 64;
-      rainPositions[i * 3 + 1] = Math.random() * 36 - 6;
-      rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 46;
+      const rx = (Math.random() - 0.5) * 70;
+      const ry = Math.random() * 38 - 8;
+      const rz = (Math.random() - 0.5) * 50;
+      const len = 0.7 + Math.random() * 0.9;
+      rainSeeds.push({ x: rx, y: ry, z: rz, len });
+
+      rainPositions[i * 6] = rx;
+      rainPositions[i * 6 + 1] = ry;
+      rainPositions[i * 6 + 2] = rz;
+      rainPositions[i * 6 + 3] = rx;
+      rainPositions[i * 6 + 4] = ry - len;
+      rainPositions[i * 6 + 5] = rz;
     }
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
-    const rainMat = new THREE.PointsMaterial({
-      color: 0xd8f3ff,
-      size: 0.24,
+    const rainMat = new THREE.LineBasicMaterial({
+      color: 0xdff6ff,
       transparent: true,
       opacity: 0.0
     });
-    const rainPoints = new THREE.Points(rainGeo, rainMat);
-    rainPoints.visible = false;
-    specialEventGroup.add(rainPoints);
+    const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+    rainLines.visible = false;
+    specialEventGroup.add(rainLines);
+
+    // 2. เตรียม Texture ละอองแสงกลมฟุ้งสำหรับ Sparkles และโคมไฟ
+    function createSoftGlowParticleTexture() {
+      const size = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.65)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const softGlowTex = createSoftGlowParticleTexture();
 
     const WEATHER_EVENTS_10 = [
-      { name: 'ฝนละอองสีเงิน (Silver Mist Rain)', sky: 0x7ab8d9, fog: 0x7ab8d9, rainOpacity: 0.42, windX: -2.5, fallSpeed: 16, lightIntensity: 1.25 },
-      { name: 'พายุฝนฤดูร้อนห่าใหญ่ (Tropical Downpour)', sky: 0x456b85, fog: 0x456b85, rainOpacity: 0.78, windX: -6.5, fallSpeed: 28, lightIntensity: 0.85 },
-      { name: 'ลมกรรโชกพายุมะพร้าว (Coconut Gale Gust)', sky: 0x527d99, fog: 0x527d99, rainOpacity: 0.35, windX: -12.0, fallSpeed: 20, lightIntensity: 1.0 },
-      { name: 'ฝนดาวตกโปรยปรายกลางสายฝน (Starlit Rain Shower)', sky: 0x2c4763, fog: 0x2c4763, rainOpacity: 0.55, windX: -3.0, fallSpeed: 18, lightIntensity: 0.9 },
-      { name: 'พายุหมอกสีม่วงสนธยา (Twilight Violet Squall)', sky: 0x5e4b7c, fog: 0x5e4b7c, rainOpacity: 0.5, windX: -5.0, fallSpeed: 19, lightIntensity: 0.95 },
-      { name: 'ฝนอุ่นหยกมรกต (Jade Warm Drizzle)', sky: 0x5b9aa0, fog: 0x5b9aa0, rainOpacity: 0.45, windX: -1.8, fallSpeed: 14, lightIntensity: 1.2 },
-      { name: 'พายุทรายสายลมร้อน (Golden Sand Breeze)', sky: 0xd6b472, fog: 0xd6b472, rainOpacity: 0.0, windX: -9.5, fallSpeed: 15, lightIntensity: 1.35 },
-      { name: 'ฝนฟ้าคะนองสะท้อนผิวน้ำ (Thunderous Lake Rain)', sky: 0x3a5870, fog: 0x3a5870, rainOpacity: 0.82, windX: -7.5, fallSpeed: 30, lightIntensity: 0.8 },
-      { name: 'หมอกฝนขั้วโลกเหนือ (Aurora Rain Veil)', sky: 0x3d7a7a, fog: 0x3d7a7a, rainOpacity: 0.48, windX: -2.2, fallSpeed: 15, lightIntensity: 1.1 },
-      { name: 'พายุฝนกลีบดอกไม้ (Petal Monsoon Squall)', sky: 0x6ea8c7, fog: 0x6ea8c7, rainOpacity: 0.58, windX: -6.0, fallSpeed: 21, lightIntensity: 1.15 }
+      { name: 'ฝนละอองสีเงิน (Silver Mist Rain)', sky: 0x7ab8d9, fog: 0x7ab8d9, rainColor: 0xe6f7ff, rainOpacity: 0.45, windX: -2.8, fallSpeed: 18, lightIntensity: 1.25, thunder: false },
+      { name: 'พายุฝนฤดูร้อนห่าใหญ่ (Tropical Downpour)', sky: 0x3b5f78, fog: 0x3b5f78, rainColor: 0xcbe8f7, rainOpacity: 0.72, windX: -7.5, fallSpeed: 30, lightIntensity: 0.82, thunder: true },
+      { name: 'ลมกรรโชกพายุมะพร้าว (Coconut Gale Gust)', sky: 0x4d7691, fog: 0x4d7691, rainColor: 0xd8f1ff, rainOpacity: 0.38, windX: -13.5, fallSpeed: 22, lightIntensity: 0.98, thunder: false },
+      { name: 'ฝนดาวตกโปรยปรายกลางสายฝน (Starlit Rain Shower)', sky: 0x243b55, fog: 0x243b55, rainColor: 0xfff3b0, rainOpacity: 0.55, windX: -3.2, fallSpeed: 19, lightIntensity: 0.88, thunder: false },
+      { name: 'พายุหมอกสีม่วงสนธยา (Twilight Violet Squall)', sky: 0x564273, fog: 0x564273, rainColor: 0xe0aaff, rainOpacity: 0.52, windX: -5.5, fallSpeed: 20, lightIntensity: 0.92, thunder: true },
+      { name: 'ฝนอุ่นหยกมรกต (Jade Warm Drizzle)', sky: 0x529196, fog: 0x529196, rainColor: 0xb7efc5, rainOpacity: 0.46, windX: -2.0, fallSpeed: 15, lightIntensity: 1.18, thunder: false },
+      { name: 'พายุทรายสายลมทองคำ (Golden Sand Breeze)', sky: 0xd6b06b, fog: 0xd6b06b, rainColor: 0xffe8a3, rainOpacity: 0.35, windX: -11.0, fallSpeed: 9, lightIntensity: 1.32, thunder: false },
+      { name: 'ฝนฟ้าคะนองสะท้อนผิวน้ำ (Thunderous Lake Rain)', sky: 0x324d63, fog: 0x324d63, rainColor: 0xd0ebff, rainOpacity: 0.78, windX: -8.2, fallSpeed: 32, lightIntensity: 0.78, thunder: true },
+      { name: 'หมอกฝนแสงเหนือ (Aurora Rain Veil)', sky: 0x2f6b6b, fog: 0x2f6b6b, rainColor: 0x80ffdb, rainOpacity: 0.50, windX: -2.5, fallSpeed: 16, lightIntensity: 1.08, thunder: false },
+      { name: 'พายุฝนกลีบซากุระ (Sakura Petal Squall)', sky: 0x7aa6c2, fog: 0x7aa6c2, rainColor: 0xffccd5, rainOpacity: 0.65, windX: -6.8, fallSpeed: 14, lightIntensity: 1.15, thunder: false }
     ];
 
     const RARE_BUTTERFLIES_10 = [
@@ -2758,8 +2787,11 @@
 
     const activePropMeshes = [];
     const activeRareButterflies = [];
+    const eventSparkles = [];
     let activeWeather = null;
     let weatherRemaining = 0;
+    let lightningTimer = 0;
+    let lightningFlash = 0;
     let specialEventCount = 0;
     let nextEventInSeconds = getNextEventIntervalSeconds();
     let bannerHideTimeout = null;
@@ -2775,79 +2807,316 @@
       if (bannerHideTimeout) clearTimeout(bannerHideTimeout);
       bannerHideTimeout = setTimeout(() => {
         eventBanner.classList.remove('is-visible');
-      }, 9000);
+      }, 9500);
     }
 
+    function spawnEventSparkle(x, y, z, colorHex, scale = 0.45) {
+      const mat = new THREE.SpriteMaterial({
+        map: softGlowTex,
+        color: colorHex,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.setScalar(scale);
+      sp.position.set(x, y, z);
+      specialEventGroup.add(sp);
+      eventSparkles.push({
+        sprite: sp,
+        mat,
+        vy: 0.35 + Math.random() * 0.65,
+        vx: (Math.random() - 0.5) * 0.6,
+        life: 0.9 + Math.random() * 0.6,
+        maxLife: 1.5
+      });
+    }
+
+    // ปั้นโมเดล 3D ของสิ่งแปลกใหม่ทั้ง 10 แบบให้ละเอียดและเคลื่อนไหวได้
     function buildNonButterflyMesh(kindId) {
       const group = new THREE.Group();
+      const animParts = {};
+
       if (kindId === 'jellyfish') {
-        const bell = new THREE.Mesh(
-          new THREE.SphereGeometry(0.95, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
-          new THREE.MeshStandardMaterial({ color: 0xff8fab, emissive: 0xff4d6d, emissiveIntensity: 0.35, transparent: true, opacity: 0.85 })
+        // ระฆังชั้นนอกโปร่งแสง + แกนเรืองแสงชั้นใน + หนวดพลิ้ว 7 เส้น
+        const outerBell = new THREE.Mesh(
+          new THREE.SphereGeometry(1.05, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          new THREE.MeshStandardMaterial({
+            color: 0xffa6c1,
+            emissive: 0xff4d6d,
+            emissiveIntensity: 0.35,
+            roughness: 0.2,
+            transparent: true,
+            opacity: 0.72,
+            side: THREE.DoubleSide
+          })
         );
-        group.add(bell);
-        for (let tIdx = 0; tIdx < 5; tIdx++) {
+        const innerCore = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6),
+          new THREE.MeshStandardMaterial({
+            color: 0xfff0f5,
+            emissive: 0xff85a1,
+            emissiveIntensity: 0.75,
+            transparent: true,
+            opacity: 0.85
+          })
+        );
+        group.add(outerBell, innerCore);
+        animParts.bell = outerBell;
+
+        const tentacles = [];
+        for (let tIdx = 0; tIdx < 7; tIdx++) {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0.14, -0.55, 0.08),
+            new THREE.Vector3(-0.14, -1.15, -0.08),
+            new THREE.Vector3(0.08, -1.75, 0.05)
+          ]);
           const tent = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.03, 0.01, 1.5, 6),
-            new THREE.MeshStandardMaterial({ color: 0xffccd5, transparent: true, opacity: 0.75 })
+            new THREE.TubeGeometry(curve, 12, 0.025, 6, false),
+            new THREE.MeshStandardMaterial({
+              color: 0xffccd5,
+              emissive: 0xff758f,
+              emissiveIntensity: 0.4,
+              transparent: true,
+              opacity: 0.78
+            })
           );
-          const ang = (tIdx / 5) * Math.PI * 2;
-          tent.position.set(Math.cos(ang) * 0.35, -0.7, Math.sin(ang) * 0.35);
+          const ang = (tIdx / 7) * Math.PI * 2;
+          const rad = tIdx === 0 ? 0 : 0.42;
+          tent.position.set(Math.cos(ang) * rad, -0.1, Math.sin(ang) * rad);
           group.add(tent);
+          tentacles.push(tent);
         }
+        animParts.tentacles = tentacles;
       } else if (kindId === 'origami_crane') {
-        const body = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.3, 4), new THREE.MeshStandardMaterial({ color: 0xfff8e7, side: THREE.DoubleSide }));
-        body.rotation.x = Math.PI / 2;
-        const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 0.65), new THREE.MeshStandardMaterial({ color: 0xffd166, side: THREE.DoubleSide }));
-        wingL.position.set(0.75, 0.15, 0);
-        const wingR = wingL.clone();
-        wingR.position.set(-0.75, 0.15, 0);
-        group.add(body, wingL, wingR);
+        // นกกระเรียนกระดาษพับมุมคมชัด + ปีกกระพือได้
+        const paperMat = new THREE.MeshStandardMaterial({
+          color: 0xfffdf5,
+          emissive: 0xffe8a3,
+          emissiveIntensity: 0.15,
+          roughness: 0.65,
+          side: THREE.DoubleSide
+        });
+        const goldAccentMat = new THREE.MeshStandardMaterial({
+          color: 0xffd166,
+          roughness: 0.5,
+          side: THREE.DoubleSide
+        });
+
+        const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), paperMat);
+        body.scale.set(0.55, 0.55, 1.45);
+
+        const neck = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.95, 4), goldAccentMat);
+        neck.position.set(0, 0.42, 0.62);
+        neck.rotation.x = 0.35;
+
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.38, 4), paperMat);
+        head.position.set(0, 0.78, 0.85);
+        head.rotation.x = Math.PI * 0.65;
+
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.0, 4), goldAccentMat);
+        tail.position.set(0, 0.45, -0.68);
+        tail.rotation.x = -0.45;
+
+        const wingGeo = new THREE.BufferGeometry();
+        wingGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+          0, 0, 0.35,
+          1.45, 0.25, -0.05,
+          0, 0, -0.35
+        ]), 3));
+        wingGeo.computeVertexNormals();
+
+        const wingL = new THREE.Mesh(wingGeo, paperMat);
+        const wingR = new THREE.Mesh(wingGeo, paperMat);
+        wingR.scale.x = -1;
+
+        group.add(body, neck, head, tail, wingL, wingR);
+        animParts.wingL = wingL;
+        animParts.wingR = wingR;
       } else if (kindId === 'lantern') {
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.55, 0.38, 1.25, 14),
-          new THREE.MeshStandardMaterial({ color: 0xff9e00, emissive: 0xff6d00, emissiveIntensity: 0.65, transparent: true, opacity: 0.92 })
+        // โคมลอยทรงกระบอกป่องกลาง + ขอบไม้บนล่าง + แสงเทียนกระพริบ + รัศมีแสงฟุ้ง
+        const lanternMat = new THREE.MeshStandardMaterial({
+          color: 0xff9f1c,
+          emissive: 0xff5400,
+          emissiveIntensity: 0.85,
+          roughness: 0.45,
+          transparent: true,
+          opacity: 0.94
+        });
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.42, 1.35, 18, 1, true), lanternMat);
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0x3d2210, roughness: 0.8 });
+        const topRim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 20), rimMat);
+        topRim.rotation.x = Math.PI / 2;
+        topRim.position.y = 0.67;
+
+        const botRim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 20), rimMat);
+        botRim.rotation.x = Math.PI / 2;
+        botRim.position.y = -0.67;
+
+        const flame = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfff8d6 })
         );
-        group.add(body);
+        flame.position.y = -0.25;
+
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: softGlowTex,
+          color: 0xffb703,
+          transparent: true,
+          opacity: 0.55,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        halo.scale.setScalar(3.4);
+
+        group.add(shade, topRim, botRim, flame, halo);
+        animParts.halo = halo;
       } else if (kindId === 'koi') {
-        const fishBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.35, 8, 12), new THREE.MeshStandardMaterial({ color: 0xff5400 }));
-        fishBody.rotation.z = Math.PI / 2;
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
-        tail.position.x = -1.0;
+        // ปลาคาร์ฟโคฮากุ (ขาว-ส้มแดง) + ครีบหางพริ้วไหว
+        const body = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.32, 1.25, 10, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.05 })
+        );
+        body.rotation.z = Math.PI / 2;
+
+        const spot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.33, 14, 12),
+          new THREE.MeshStandardMaterial({ color: 0xff4d00, roughness: 0.25 })
+        );
+        spot.scale.set(1.4, 0.95, 0.95);
+        spot.position.set(0.22, 0.06, 0);
+
+        const finMat = new THREE.MeshStandardMaterial({
+          color: 0xffb38a,
+          emissive: 0xff6d00,
+          emissiveIntensity: 0.25,
+          transparent: true,
+          opacity: 0.85,
+          side: THREE.DoubleSide
+        });
+        const tailPivot = new THREE.Group();
+        tailPivot.position.x = -0.82;
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.05, 8), finMat);
+        tail.position.x = -0.45;
         tail.rotation.z = Math.PI / 2;
-        group.add(fishBody, tail);
+        tail.scale.set(1, 1, 0.18);
+        tailPivot.add(tail);
+
+        const pecL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.03, 0.65), finMat);
+        pecL.position.set(0.15, -0.12, 0.42);
+        pecL.rotation.y = 0.45;
+        const pecR = pecL.clone();
+        pecR.position.z = -0.42;
+        pecR.rotation.y = -0.45;
+
+        group.add(body, spot, tailPivot, pecL, pecR);
+        animParts.tailPivot = tailPivot;
       } else if (kindId === 'crystal_polyhedron') {
+        // ผลึกคริสตัลคู่ซ้อน + วงแหวนอักขระเรืองแสงหมุนรอบตัว
         const gem = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.95, 0),
-          new THREE.MeshStandardMaterial({ color: 0x4cc9f0, emissive: 0x4361ee, emissiveIntensity: 0.4, roughness: 0.1, metalness: 0.6 })
+          new THREE.OctahedronGeometry(0.88, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0x4cc9f0,
+            emissive: 0x4361ee,
+            emissiveIntensity: 0.5,
+            roughness: 0.08,
+            metalness: 0.75,
+            transparent: true,
+            opacity: 0.9
+          })
         );
-        group.add(gem);
+        gem.scale.set(0.85, 1.35, 0.85);
+        const orbitRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.25, 0.035, 8, 32),
+          new THREE.MeshBasicMaterial({ color: 0x90e0ef })
+        );
+        orbitRing.rotation.x = Math.PI * 0.35;
+        group.add(gem, orbitRing);
+        animParts.orbitRing = orbitRing;
       } else if (kindId === 'balloon_puffer') {
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.85, 18, 18), new THREE.MeshStandardMaterial({ color: 0xffe66d, roughness: 0.4 }));
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.35), new THREE.MeshStandardMaterial({ color: 0xf77f00 }));
-        fin.position.set(0, 0, -0.85);
-        group.add(puff, fin);
-      } else if (kindId === 'hourglasstorus') {
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.95, 0.14, 12, 28),
-          new THREE.MeshStandardMaterial({ color: 0x9ef01a, emissive: 0x70e000, emissiveIntensity: 0.45 })
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(0.82, 20, 20),
+          new THREE.MeshStandardMaterial({ color: 0xffe66d, roughness: 0.35 })
         );
-        group.add(ring);
+        const belly = new THREE.Mesh(
+          new THREE.SphereGeometry(0.78, 18, 18),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+        );
+        belly.position.y = -0.12;
+        const fin = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.45, 0.45),
+          new THREE.MeshStandardMaterial({ color: 0xf77f00 })
+        );
+        fin.position.set(0, 0, -0.88);
+        group.add(puff, belly, fin);
+      } else if (kindId === 'hourglasstorus') {
+        const outerRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.95, 0.11, 14, 36),
+          new THREE.MeshStandardMaterial({ color: 0x9ef01a, emissive: 0x70e000, emissiveIntensity: 0.55 })
+        );
+        const innerRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.62, 0.06, 12, 32),
+          new THREE.MeshStandardMaterial({ color: 0xe9ff70, emissive: 0xb5e48c, emissiveIntensity: 0.6 })
+        );
+        innerRing.rotation.y = Math.PI / 3;
+        group.add(outerRing, innerRing);
+        animParts.innerRing = innerRing;
       } else if (kindId === 'seed_pod') {
-        const core = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfefae0 }));
-        const halo = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.55 }));
-        group.add(core, halo);
+        const core = new THREE.Mesh(
+          new THREE.SphereGeometry(0.26, 14, 14),
+          new THREE.MeshStandardMaterial({ color: 0xfefae0, emissive: 0xfaedcd, emissiveIntensity: 0.4 })
+        );
+        const halo = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.05, 1),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.48 })
+        );
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: softGlowTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.45,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        glow.scale.setScalar(2.6);
+        group.add(core, halo, glow);
       } else if (kindId === 'celestial_comet') {
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0.9 }));
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 12), new THREE.MeshStandardMaterial({ color: 0xfb8500, transparent: true, opacity: 0.6 }));
-        tail.position.x = -1.2;
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.42, 18, 18),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        const aura = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: softGlowTex,
+          color: 0xffb703,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        aura.scale.setScalar(2.6);
+        const tail = new THREE.Mesh(
+          new THREE.ConeGeometry(0.42, 2.6, 14, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xfb8500, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+        );
+        tail.position.x = -1.35;
         tail.rotation.z = Math.PI / 2;
-        group.add(head, tail);
+        group.add(head, aura, tail);
       } else {
-        const cube = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), new THREE.MeshStandardMaterial({ color: 0x8ecae6, roughness: 0.25, metalness: 0.3 }));
-        const inner = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffb703, emissive: 0xfb8500, emissiveIntensity: 0.5 }));
-        group.add(cube, inner);
+        const wireCube = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 1.15, 1.15),
+          new THREE.MeshStandardMaterial({ color: 0x8ecae6, wireframe: true, emissive: 0x219ebc, emissiveIntensity: 0.45 })
+        );
+        const innerOrb = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.42, 1),
+          new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xfb8500, emissiveIntensity: 0.7 })
+        );
+        group.add(wireCube, innerOrb);
+        animParts.innerOrb = innerOrb;
       }
+
+      group.userData.animParts = animParts;
       return group;
     }
 
@@ -2859,24 +3128,23 @@
       if (categoryRoll === 0) {
         const w = WEATHER_EVENTS_10[Math.floor(Math.random() * WEATHER_EVENTS_10.length)];
         activeWeather = w;
-        weatherRemaining = 24.0;
-        rainPoints.visible = w.rainOpacity > 0;
+        weatherRemaining = 26.0;
+        lightningTimer = 2.5 + Math.random() * 4.0;
+        rainLines.visible = w.rainOpacity > 0;
+        rainMat.color.setHex(w.rainColor);
         rainMat.opacity = w.rainOpacity;
-        scene.fog.color.setHex(w.fog);
-        renderer.setClearColor(w.sky, 1);
-        dirLight.intensity = w.lightIntensity;
         audioEngine.playSpecialEventCue('storm');
-        showEventToast('🌪️ พายุ & ฝนตก', w.name);
+        showEventToast('🌪️ สภาพอากาศพิเศษ', w.name);
       } else if (categoryRoll === 1) {
         const rbSpec = RARE_BUTTERFLIES_10[Math.floor(Math.random() * RARE_BUTTERFLIES_10.length)];
         const rareMat = new THREE.MeshStandardMaterial({
           map: createWingTexture(rbSpec.c1, rbSpec.c2, rbSpec.c3),
           emissive: new THREE.Color(rbSpec.c1),
-          emissiveIntensity: 0.22,
+          emissiveIntensity: 0.38,
           side: THREE.DoubleSide,
-          roughness: 0.25
+          roughness: 0.2
         });
-        for (let k = 0; k < 14; k++) {
+        for (let k = 0; k < 15; k++) {
           const g = new THREE.Group();
           g.add(new THREE.Mesh(bodyGeo, bodyMat));
           const rw = new THREE.Group();
@@ -2888,26 +3156,33 @@
           lh.scale.x = -1;
           lw.add(lf, lh);
           g.add(rw, lw);
-          g.scale.setScalar(0.85 + Math.random() * 0.55);
+
+          const targetScale = 0.9 + Math.random() * 0.55;
+          g.scale.setScalar(0.01);
           g.position.set((Math.random() - 0.5) * 26, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10);
           specialEventGroup.add(g);
           activeRareButterflies.push({
             group: g,
             rw,
             lw,
+            targetScale,
+            sparkAcc: 0,
+            glowColor: rbSpec.c2,
             ph: Math.random() * Math.PI * 2,
-            life: 22.0
+            life: 24.0,
+            maxLife: 24.0
           });
         }
         audioEngine.playSpecialEventCue('magic');
-        showEventToast('✨ ผีเสื้อสีแปลก', rbSpec.name);
+        showEventToast('✨ ผีเสื้อสีหายาก', rbSpec.name);
       } else {
         const creature = NON_BUTTERFLY_CREATURES_10[Math.floor(Math.random() * NON_BUTTERFLY_CREATURES_10.length)];
         for (let m = 0; m < 7; m++) {
           const mesh = buildNonButterflyMesh(creature.id);
+          mesh.scale.setScalar(0.01);
           mesh.position.set(
             (Math.random() - 0.5) * 24,
-            -3 + Math.random() * 12,
+            -2.5 + Math.random() * 11,
             (Math.random() - 0.5) * 12
           );
           specialEventGroup.add(mesh);
@@ -2915,12 +3190,13 @@
             mesh,
             kind: creature.id,
             ph: Math.random() * Math.PI * 2,
-            speedX: (Math.random() - 0.5) * 2.2,
-            life: 22.0
+            speedX: (Math.random() - 0.5) * 2.0,
+            life: 24.0,
+            maxLife: 24.0
           });
         }
         audioEngine.playSpecialEventCue('magic');
-        showEventToast('🌌 สิ่งแปลกใหม่เข้ามา', creature.name);
+        showEventToast('🌌 สิ่งแปลกใหม่ปรากฏตัว', creature.name);
       }
 
       nextEventInSeconds = getNextEventIntervalSeconds();
@@ -2932,55 +3208,152 @@
         triggerRandomSpecialEvent();
       }
 
+      // อัปเดตสภาพอากาศแบบไล่เฉดสีท้องฟ้า + เส้นฝนเฉียงตามลม + ฟ้าแลบ
       if (activeWeather) {
         weatherRemaining -= dt;
-        if (rainPoints.visible) {
+        const targetSky = new THREE.Color(activeWeather.sky);
+        const targetFog = new THREE.Color(activeWeather.fog);
+        scene.fog.color.lerp(targetFog, dt * 1.4);
+        const curBg = renderer.getClearColor(new THREE.Color());
+        curBg.lerp(targetSky, dt * 1.4);
+        renderer.setClearColor(curBg, 1);
+
+        let targetLight = activeWeather.lightIntensity;
+        if (activeWeather.thunder) {
+          lightningTimer -= dt;
+          if (lightningTimer <= 0) {
+            lightningFlash = 1.0;
+            lightningTimer = 4.5 + Math.random() * 7.5;
+          }
+          if (lightningFlash > 0) {
+            lightningFlash = Math.max(0, lightningFlash - dt * 4.5);
+            targetLight += lightningFlash * 2.4;
+          }
+        }
+        dirLight.intensity += (targetLight - dirLight.intensity) * Math.min(1, dt * 4.0);
+
+        if (rainLines.visible) {
           const pos = rainGeo.attributes.position;
+          const slantRatio = activeWeather.windX / Math.max(1, activeWeather.fallSpeed);
           for (let i = 0; i < rainCount; i++) {
-            let x = pos.getX(i) + activeWeather.windX * dt;
-            let y = pos.getY(i) - activeWeather.fallSpeed * dt;
-            if (y < -12) {
-              y = 24;
-              x = (Math.random() - 0.5) * 64 + Math.abs(activeWeather.windX) * 0.4;
+            const seed = rainSeeds[i];
+            seed.x += activeWeather.windX * dt;
+            seed.y -= activeWeather.fallSpeed * dt;
+            if (seed.y < -12) {
+              seed.y = 26;
+              seed.x = (Math.random() - 0.5) * 70 + Math.abs(activeWeather.windX) * 0.45;
             }
-            if (x < -34) x = 34;
-            pos.setXYZ(i, x, y, pos.getZ(i));
+            if (seed.x < -36) seed.x = 36;
+            if (seed.x > 36) seed.x = -36;
+
+            pos.setXYZ(i * 2, seed.x, seed.y, seed.z);
+            pos.setXYZ(
+              i * 2 + 1,
+              seed.x + slantRatio * seed.len,
+              seed.y - seed.len,
+              seed.z
+            );
           }
           pos.needsUpdate = true;
         }
+
         if (weatherRemaining <= 0) {
           activeWeather = null;
-          rainPoints.visible = false;
+          rainLines.visible = false;
           rainMat.opacity = 0;
           applyDayNightCycle(currentHour);
         }
       }
 
+      // อัปเดตผีเสื้อสีหายาก + ปล่อยออร่าละอองแสง
       for (let i = activeRareButterflies.length - 1; i >= 0; i--) {
         const rb = activeRareButterflies[i];
         rb.life -= dt;
-        const flap = Math.sin(t * 10 + rb.ph) * 0.85;
+        const age = rb.maxLife - rb.life;
+        const fadeFactor = Math.min(1, age / 1.5, rb.life / 2.0);
+        rb.group.scale.setScalar(rb.targetScale * Math.max(0.01, fadeFactor));
+
+        const flap = Math.sin(t * 10.5 + rb.ph) * 0.85;
         rb.rw.rotation.y = -flap;
         rb.lw.rotation.y = flap;
         rb.group.position.x += Math.cos(t * 1.1 + rb.ph) * dt * 2.4;
         rb.group.position.y += Math.sin(t * 1.9 + rb.ph) * dt * 1.5;
         rb.group.rotation.y = Math.sin(t * 1.1 + rb.ph) * 0.8;
+
+        rb.sparkAcc += dt;
+        if (rb.sparkAcc >= 0.14 && fadeFactor > 0.4) {
+          rb.sparkAcc = 0;
+          spawnEventSparkle(rb.group.position.x, rb.group.position.y, rb.group.position.z, rb.glowColor, 0.42);
+        }
+
         if (rb.life <= 0) {
           specialEventGroup.remove(rb.group);
           activeRareButterflies.splice(i, 1);
         }
       }
 
+      // อัปเดตสิ่งแปลกใหม่ทั้ง 10 แบบพร้อมแอนิเมชันเฉพาะตัว
       for (let i = activePropMeshes.length - 1; i >= 0; i--) {
         const item = activePropMeshes[i];
         item.life -= dt;
-        item.mesh.position.x += (item.speedX + Math.sin(t * 0.9 + item.ph) * 1.2) * dt;
-        item.mesh.position.y += Math.cos(t * 1.4 + item.ph) * dt * 1.1;
-        item.mesh.rotation.y += dt * 0.9;
-        item.mesh.rotation.z = Math.sin(t * 1.6 + item.ph) * 0.25;
+        const age = item.maxLife - item.life;
+        const fadeFactor = Math.min(1, age / 1.6, item.life / 2.2);
+        item.mesh.scale.setScalar(Math.max(0.01, fadeFactor));
+
+        item.mesh.position.x += (item.speedX + Math.sin(t * 0.9 + item.ph) * 1.1) * dt;
+        item.mesh.position.y += Math.cos(t * 1.4 + item.ph) * dt * 1.05;
+
+        const parts = item.mesh.userData.animParts || {};
+        if (item.kind === 'jellyfish') {
+          const pulse = 1 + Math.sin(t * 3.2 + item.ph) * 0.12;
+          if (parts.bell) parts.bell.scale.set(pulse, 1 / pulse, pulse);
+          if (parts.tentacles) {
+            parts.tentacles.forEach((tn, idx) => {
+              tn.rotation.z = Math.sin(t * 3.0 + item.ph + idx) * 0.18;
+            });
+          }
+        } else if (item.kind === 'origami_crane') {
+          const flap = Math.sin(t * 5.2 + item.ph) * 0.35;
+          if (parts.wingL) parts.wingL.rotation.z = flap;
+          if (parts.wingR) parts.wingR.rotation.z = -flap;
+          item.mesh.rotation.y = Math.atan2(item.speedX, 0.5);
+        } else if (item.kind === 'lantern') {
+          if (parts.halo) parts.halo.scale.setScalar(3.2 + Math.sin(t * 7 + item.ph) * 0.35);
+        } else if (item.kind === 'koi') {
+          if (parts.tailPivot) parts.tailPivot.rotation.y = Math.sin(t * 6.5 + item.ph) * 0.42;
+          item.mesh.rotation.y = item.speedX >= 0 ? 0 : Math.PI;
+        } else if (item.kind === 'crystal_polyhedron') {
+          item.mesh.rotation.y += dt * 1.1;
+          if (parts.orbitRing) parts.orbitRing.rotation.z += dt * 1.8;
+        } else if (item.kind === 'hourglasstorus') {
+          item.mesh.rotation.y += dt * 0.9;
+          if (parts.innerRing) parts.innerRing.rotation.x += dt * 1.6;
+        } else if (item.kind === 'totem_cube') {
+          item.mesh.rotation.y += dt * 0.75;
+          if (parts.innerOrb) parts.innerOrb.rotation.y -= dt * 1.5;
+        } else {
+          item.mesh.rotation.y += dt * 0.8;
+          item.mesh.rotation.z = Math.sin(t * 1.6 + item.ph) * 0.22;
+        }
+
         if (item.life <= 0) {
           specialEventGroup.remove(item.mesh);
           activePropMeshes.splice(i, 1);
+        }
+      }
+
+      // อัปเดตละอองแสง Sparkles ลอยขึ้นแล้วค่อยๆ จางหาย
+      for (let i = eventSparkles.length - 1; i >= 0; i--) {
+        const sp = eventSparkles[i];
+        sp.life -= dt;
+        sp.sprite.position.x += sp.vx * dt;
+        sp.sprite.position.y += sp.vy * dt;
+        sp.mat.opacity = Math.max(0, (sp.life / sp.maxLife) * 0.85);
+        sp.sprite.scale.multiplyScalar(0.985);
+        if (sp.life <= 0) {
+          specialEventGroup.remove(sp.sprite);
+          sp.mat.dispose();
+          eventSparkles.splice(i, 1);
         }
       }
     }
