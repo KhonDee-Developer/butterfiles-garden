@@ -107,7 +107,7 @@
     }
 
     .credits-panel {
-      width: min(300px, calc(100vw - 32px));
+      width: min(310px, calc(100vw - 32px));
     }
 
     .panel-header {
@@ -256,8 +256,8 @@
 
     .lb-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
       margin-bottom: 10px;
       background: rgba(0, 0, 0, 0.25);
       padding: 4px;
@@ -359,6 +359,50 @@
       letter-spacing: -0.02em;
     }
 
+    /* ตัวปรับเวลากลางวัน-กลางคืน & ปุ่มซ่อนข้อความกลางจอ */
+    .time-cycle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(15, 76, 117, 0.16);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #133b5c;
+    }
+
+    .time-cycle-slider {
+      width: 82px;
+      accent-color: #133b5c;
+      cursor: pointer;
+    }
+
+    .hero-content.is-hidden {
+      opacity: 0 !important;
+      visibility: hidden;
+    }
+
+    /* ตัวเลือกเสียง ASMR */
+    .asmr-select {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #133b5c;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      box-shadow: 0 4px 14px rgba(15, 76, 117, 0.16);
+    }
+
     /* แจ้งเตือนอีเว้นพิเศษระหว่างรอ */
     .event-banner {
       position: fixed;
@@ -441,6 +485,22 @@
     .scene-btn:not(.active):hover {
       background: rgba(255, 255, 255, 0.14);
     }
+
+    .lb-item.is-rank-1 .lb-rank,
+    .lb-item.is-rank-1 .lb-name {
+      background: linear-gradient(90deg, #ff595e, #ffca3a, #8ac926, #1982c4, #6a4c93, #ff595e);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 800;
+      animation: rainbowShift 3.5s linear infinite;
+    }
+
+    @keyframes rainbowShift {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
   </style>
 </head>
 <body>
@@ -448,10 +508,23 @@
 
   <!-- UI มุมบนซ้าย -->
   <div class="credits-ui">
-    <button id="creditsToggle" class="pill-btn" type="button" aria-expanded="false">
-      <span>ℹ</span>
-      <span>ข้อมูลการจัดทำ</span>
-    </button>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <button id="creditsToggle" class="pill-btn" type="button" aria-expanded="false">
+        <span>ℹ</span>
+        <span>ข้อมูลการจัดทำ</span>
+      </button>
+
+      <button id="heroTextToggle" class="pill-btn" type="button" aria-pressed="true" title="แสดงหรือซ่อนข้อความกลางจอ">
+        <span id="heroTextIcon">👁️</span>
+        <span id="heroTextLabel">ซ่อนข้อความกลางจอ</span>
+      </button>
+
+      <div class="time-cycle-wrap" title="ปรับเวลากลางวัน - กลางคืน">
+        <span id="dayNightIcon">☀️</span>
+        <span id="dayNightTimeText">12:00</span>
+        <input id="dayNightSlider" class="time-cycle-slider" type="range" min="0" max="24" step="0.25" value="12" />
+      </div>
+    </div>
 
     <aside id="creditsPanel" class="glass-panel credits-panel" aria-hidden="true">
       <div class="panel-header">
@@ -464,9 +537,9 @@
       <ul class="credits-list">
         <li><strong>แรงบันดาลใจ:</strong> SITHUB (3D Butterfly Hero Section)</li>
         <li><strong>เทคโนโลยี:</strong> Three.js, Web Audio DSP, Google Sheets</li>
+        <li><strong>สถิติดาวตกที่เห็นแล้ว:</strong> <span id="meteorSeenCreditsVal">0</span> ดวง</li>
         <li><strong>สถิติมะพร้าวที่ตกแล้ว:</strong> <span id="coconutFallenCount">0</span> ลูก</li>
         <li><strong>อีเว้นพิเศษที่เกิดแล้ว:</strong> <span id="specialEventCount">0</span> ครั้ง</li>
-        <li><strong>อีเว้นถัดไปใน:</strong> <span id="nextEventCountdown">01:00</span></li>
       </ul>
     </aside>
   </div>
@@ -483,6 +556,14 @@
         <span style="font-size:0.78rem;font-weight:700;color:#133b5c;">Vol</span>
         <input id="volumeSlider" class="volume-slider" type="range" min="0" max="100" value="55" />
       </div>
+
+      <select id="asmrSelect" class="asmr-select" title="เลือกเสียง ASMR">
+        <option value="scene">🎧 เสียงตามฉาก</option>
+        <option value="ocean">🌊 เสียงคลื่นทะเล</option>
+        <option value="rain">🌧️ เสียงฝนตกเบาๆ</option>
+        <option value="fireplace">🔥 เสียงกองไฟอบอุ่น</option>
+        <option value="chimes">🎐 เสียงกระดิ่งลมคริสตัล</option>
+      </select>
 
       <div class="timer-badge" title="บันทึกเวลาสะสมอัตโนมัติ">
         <span class="save-dot"></span>
@@ -508,9 +589,10 @@
       </div>
 
       <div class="lb-tabs">
-        <button class="lb-tab active" data-lb-mode="all" type="button">🌍 รวมทั้งหมด</button>
-        <button class="lb-tab" data-lb-mode="butterflies" type="button">🦋 สวนผีเสื้อ</button>
-        <button class="lb-tab" data-lb-mode="coconuts" type="button">🥥 ดูมะพร้าวตก</button>
+        <button class="lb-tab active" data-lb-mode="all" type="button">🌍 รวม</button>
+        <button class="lb-tab" data-lb-mode="butterflies" type="button">🦋 ผีเสื้อ</button>
+        <button class="lb-tab" data-lb-mode="coconuts" type="button">🥥 มะพร้าว</button>
+        <button class="lb-tab" data-lb-mode="stargaze" type="button">🌠 ดูดาว</button>
       </div>
 
       <ul id="lbList" class="lb-list"></ul>
@@ -533,6 +615,7 @@
   <nav class="scene-switcher" aria-label="เลือกฉาก">
     <button id="btnModeButterflies" class="scene-btn active" type="button">🦋 สวนผีเสื้อ</button>
     <button id="btnModeCoconuts" class="scene-btn" type="button">🥥 มองดูมะพร้าวตก</button>
+    <button id="btnModeStargaze" class="scene-btn" type="button">🌠 ดูดาวตก-ดาวกระพริบ</button>
   </nav>
 
   <script type="importmap">
@@ -560,6 +643,7 @@
         this.isEnabled = false;
         this.volume = 0.55;
         this.mode = 'butterflies';
+        this.asmrPreset = 'scene';
         this.timers = [];
         this.chordIndex = 0;
       }
@@ -908,7 +992,7 @@
           sandGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
           osc.connect(panner);
-          panner.connect(bodyGain);
+          osc.connect(bodyGain);
           bodyGain.connect(this.coconutGain);
 
           sandNoise.connect(sandFilter);
@@ -994,15 +1078,203 @@
         }
       }
 
+      setupAsmrBuses() {
+        if (this.asmrBus) return;
+        this.asmrBus = this.ctx.createGain();
+        this.asmrBus.gain.value = 0.0;
+        this.asmrBus.connect(this.masterGain);
+
+        this.oceanBus = this.ctx.createGain();
+        this.oceanBus.gain.value = 0.0;
+        this.oceanBus.connect(this.asmrBus);
+        this.oceanBus.connect(this.reverbNode);
+
+        this.rainAsmrBus = this.ctx.createGain();
+        this.rainAsmrBus.gain.value = 0.0;
+        this.rainAsmrBus.connect(this.asmrBus);
+
+        this.fireBus = this.ctx.createGain();
+        this.fireBus.gain.value = 0.0;
+        this.fireBus.connect(this.asmrBus);
+        this.fireBus.connect(this.reverbNode);
+
+        this.chimeBus = this.ctx.createGain();
+        this.chimeBus.gain.value = 0.0;
+        this.chimeBus.connect(this.asmrBus);
+        this.chimeBus.connect(this.reverbNode);
+
+        this.setupOceanWaves();
+        this.setupSoftRainAsmr();
+        this.startFireplaceCrackle();
+        this.startCrystalChimes();
+      }
+
+      setupOceanWaves() {
+        const buf = this.createPinkNoiseBuffer(10);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 320;
+        filter.Q.value = 0.7;
+
+        const waveLfo = this.ctx.createOscillator();
+        waveLfo.type = 'sine';
+        waveLfo.frequency.value = 0.11;
+        const waveGain = this.ctx.createGain();
+        waveGain.gain.value = 260;
+        waveLfo.connect(waveGain);
+        waveGain.connect(filter.frequency);
+
+        const ampLfo = this.ctx.createOscillator();
+        ampLfo.type = 'sine';
+        ampLfo.frequency.value = 0.11;
+        const ampDepth = this.ctx.createGain();
+        ampDepth.gain.value = 0.28;
+
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0.48;
+        ampLfo.connect(ampDepth);
+        ampDepth.connect(gain.gain);
+
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.value = -0.15;
+
+        src.connect(filter);
+        filter.connect(panner);
+        panner.connect(gain);
+        gain.connect(this.oceanBus);
+
+        src.start();
+        waveLfo.start();
+        ampLfo.start();
+      }
+
+      setupSoftRainAsmr() {
+        const buf = this.createPinkNoiseBuffer(8);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1850;
+        bp.Q.value = 0.55;
+
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0.36;
+
+        src.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.rainAsmrBus);
+        src.start();
+      }
+
+      startFireplaceCrackle() {
+        this.timers.push(setInterval(() => {
+          if (!this.ctx || !this.isEnabled || this.asmrPreset !== 'fireplace') return;
+          const now = this.ctx.currentTime;
+          const popCount = 1 + Math.floor(Math.random() * 3);
+          for (let i = 0; i < popCount; i++) {
+            const t0 = now + Math.random() * 0.22;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(900 + Math.random() * 1900, t0);
+            osc.frequency.exponentialRampToValueAtTime(140, t0 + 0.035);
+
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.value = (Math.random() * 2 - 1) * 0.5;
+
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.045, t0 + 0.005);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.04);
+
+            osc.connect(panner);
+            panner.connect(g);
+            g.connect(this.fireBus);
+            osc.start(t0);
+            osc.stop(t0 + 0.045);
+          }
+        }, 280));
+      }
+
+      startCrystalChimes() {
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+        this.timers.push(setInterval(() => {
+          if (!this.ctx || !this.isEnabled || this.asmrPreset !== 'chimes') return;
+          const now = this.ctx.currentTime;
+          const freq = notes[Math.floor(Math.random() * notes.length)];
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          const panner = this.ctx.createStereoPanner();
+          panner.pan.value = (Math.random() * 2 - 1) * 0.8;
+
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.04, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+          osc.connect(panner);
+          panner.connect(g);
+          g.connect(this.chimeBus);
+          osc.start(now);
+          osc.stop(now + 1.85);
+        }, 1900));
+      }
+
+      setAsmrPreset(preset) {
+        this.asmrPreset = preset || 'scene';
+        if (this.ctx && this.ctx.state === 'suspended' && this.isEnabled) {
+          this.ctx.resume();
+        }
+        if (this.asmrPreset !== 'scene') {
+          this.init();
+          this.setupAsmrBuses();
+        }
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const useCustom = this.isEnabled && this.asmrPreset !== 'scene';
+
+        if (this.asmrBus) {
+          this.asmrBus.gain.setTargetAtTime(useCustom ? 0.9 : 0.0, now, 0.35);
+        }
+        if (this.oceanBus) {
+          this.oceanBus.gain.setTargetAtTime(this.asmrPreset === 'ocean' ? 0.95 : 0.0, now, 0.35);
+        }
+        if (this.rainAsmrBus) {
+          this.rainAsmrBus.gain.setTargetAtTime(this.asmrPreset === 'rain' ? 0.9 : 0.0, now, 0.35);
+        }
+        if (this.fireBus) {
+          this.fireBus.gain.setTargetAtTime(this.asmrPreset === 'fireplace' ? 0.95 : 0.0, now, 0.35);
+        }
+        if (this.chimeBus) {
+          this.chimeBus.gain.setTargetAtTime(this.asmrPreset === 'chimes' ? 0.9 : 0.0, now, 0.35);
+        }
+
+        const sceneScale = !this.isEnabled ? 0.0 : (this.asmrPreset === 'scene' ? 0.85 : 0.15);
+        if (this.butterflyGain) {
+          this.butterflyGain.gain.setTargetAtTime(this.mode === 'butterflies' ? sceneScale : 0.0, now, 0.4);
+        }
+        if (this.coconutGain) {
+          this.coconutGain.gain.setTargetAtTime(this.mode === 'coconuts' ? sceneScale : 0.0, now, 0.4);
+        }
+      }
+
       setMode(mode) {
         this.mode = mode;
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
+        const sceneScale = !this.isEnabled ? 0.0 : (this.asmrPreset === 'scene' ? 0.85 : 0.15);
         if (this.butterflyGain) {
-          this.butterflyGain.gain.setTargetAtTime(mode === 'butterflies' ? 0.85 : 0.0, now, 0.45);
+          this.butterflyGain.gain.setTargetAtTime(mode === 'butterflies' ? sceneScale : 0.0, now, 0.45);
         }
         if (this.coconutGain) {
-          this.coconutGain.gain.setTargetAtTime(mode === 'coconuts' ? 0.85 : 0.0, now, 0.45);
+          this.coconutGain.gain.setTargetAtTime(mode === 'coconuts' ? sceneScale : 0.0, now, 0.45);
         }
       }
     }
@@ -1013,13 +1285,15 @@
     const soundIcon = document.getElementById('soundIcon');
     const soundLabel = document.getElementById('soundLabel');
     const volumeSlider = document.getElementById('volumeSlider');
+    const asmrSelect = document.getElementById('asmrSelect');
 
     soundToggle.addEventListener('click', async () => {
       const enabled = await audioEngine.toggle();
+      audioEngine.setAsmrPreset(asmrSelect.value);
       soundToggle.setAttribute('aria-pressed', String(enabled));
       soundToggle.classList.toggle('is-active-sound', enabled);
       soundIcon.textContent = enabled ? '🔊' : '🔇';
-      soundLabel.textContent = enabled ? 'เสียงเปิดอยู่' : 'เสียงผ่อนคลาย';
+      soundLabel.textContent = enabled ? 'เปิด' : 'ปิด';
     });
 
     volumeSlider.addEventListener('input', (e) => {
@@ -1029,7 +1303,7 @@
     // ==========================================
     // 1. ระบบบันทึกเวลาอัตโนมัติ & กระดานผู้เล่นทุกคน (Google Sheets)
     // ==========================================
-    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzv41k9YgFhG_sftVY4PLueLPu1LusArg-Ewk1UtvNw44iLq5rRhu8y9iKzN4JbvolrZw/exec';
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzvLP0vLQHxT-WWDlVOTBqr9zVqs1nJdtMBVXr__IrSi_uM-UPYNdOkDpY7uJTnftnS2Q/exec';
     const STORAGE_KEY = 'zen_garden_world_clean_v3';
 
     function loadSaveData() {
@@ -1042,7 +1316,8 @@
         playerName: 'นักเดินทางนิรนาม',
         times: {
           butterflies: 0,
-          coconuts: 0
+          coconuts: 0,
+          stargaze: 0
         },
         coconutsFallen: 0
       };
@@ -1061,9 +1336,11 @@
 
     async function syncPlayerToSheet() {
       if (!SHEET_API_URL || SHEET_API_URL.includes('YOUR_APPS_SCRIPT_URL')) return;
+      saveData.times.stargaze = Math.floor(saveData.times.stargaze || 0);
       const bSec = Math.floor(saveData.times.butterflies || 0);
       const cSec = Math.floor(saveData.times.coconuts || 0);
-      const totalSec = bSec + cSec;
+      const sSec = Math.floor(saveData.times.stargaze || 0);
+      const totalSec = bSec + cSec + sSec;
 
       const url = new URL(SHEET_API_URL);
       url.searchParams.set('action', 'save');
@@ -1071,6 +1348,7 @@
       url.searchParams.set('name', saveData.playerName || 'นักเดินทางนิรนาม');
       url.searchParams.set('butterflies', String(bSec));
       url.searchParams.set('coconuts', String(cSec));
+      url.searchParams.set('stargaze', String(sSec));
       url.searchParams.set('total', String(totalSec));
       url.searchParams.set('updatedAt', String(Date.now()));
       url.searchParams.set('_t', String(Date.now()));
@@ -1135,14 +1413,17 @@
     function getPlayerScoreByTab(data, tab) {
       const b = Number(data?.butterflies || 0);
       const c = Number(data?.coconuts || 0);
+      const s = Number(data?.stargaze || 0);
       if (tab === 'butterflies') return b;
       if (tab === 'coconuts') return c;
-      return Number(data?.total ?? (b + c));
+      if (tab === 'stargaze') return s;
+      return Number(data?.total ?? (b + c + s));
     }
 
     function renderLeaderboard() {
       const myB = Math.floor(saveData.times.butterflies || 0);
       const myC = Math.floor(saveData.times.coconuts || 0);
+      const myS = Math.floor(saveData.times.stargaze || 0);
 
       const mergedPlayers = {
         ...allPlayersData,
@@ -1151,7 +1432,8 @@
           name: saveData.playerName,
           butterflies: myB,
           coconuts: myC,
-          total: myB + myC
+          stargaze: myS,
+          total: myB + myC + myS
         }
       };
 
@@ -1174,10 +1456,11 @@
       lbList.innerHTML = '';
       list.forEach((entry, idx) => {
         const li = document.createElement('li');
-        li.className = 'lb-item' + (entry.isMe ? ' is-me' : '');
+        const isFirst = idx === 0 && entry.seconds > 0;
+        li.className = 'lb-item' + (entry.isMe ? ' is-me' : '') + (isFirst ? ' is-rank-1' : '');
 
         let medal = `#${idx + 1}`;
-        if (idx === 0 && entry.seconds > 0) medal = '🥇';
+        if (isFirst) medal = '🥇';
         else if (idx === 1 && entry.seconds > 0) medal = '🥈';
         else if (idx === 2 && entry.seconds > 0) medal = '🥉';
 
@@ -1318,8 +1601,10 @@
 
     const butterflySceneGroup = new THREE.Group();
     const coconutSceneGroup = new THREE.Group();
+    const stargazeSceneGroup = new THREE.Group();
     coconutSceneGroup.visible = false;
-    scene.add(butterflySceneGroup, coconutSceneGroup);
+    stargazeSceneGroup.visible = false;
+    scene.add(butterflySceneGroup, coconutSceneGroup, stargazeSceneGroup);
 
     // ==========================================
     // 4. สร้างฉากที่ 1: สวนผีเสื้อ (แนวตั้ง)
@@ -2145,33 +2430,147 @@
     }
 
     // ==========================================
-    // 6. สลับโหมดฉาก (Butterflies <-> Coconuts)
+    // 5B. ระบบหมอก 3D ในฉากมองดูมะพร้าวตก (Coconut Mist)
+    // ==========================================
+    function createMistSpriteTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const blobs = [
+        { x: 128, y: 128, r: 112, a: 0.24 },
+        { x: 92, y: 115, r: 78, a: 0.16 },
+        { x: 168, y: 138, r: 82, a: 0.16 },
+        { x: 132, y: 92, r: 72, a: 0.14 }
+      ];
+
+      blobs.forEach((b) => {
+        const g = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.r);
+        g.addColorStop(0, `rgba(235, 248, 255, ${b.a})`);
+        g.addColorStop(0.55, `rgba(210, 236, 250, ${b.a * 0.55})`);
+        g.addColorStop(1, 'rgba(210, 236, 250, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const mistSpriteTex = createMistSpriteTexture();
+    const coconutMistSprites = [];
+    const mistGroup = new THREE.Group();
+    coconutSceneGroup.add(mistGroup);
+
+    const MIST_COUNT = isMobile ? 28 : 44;
+    for (let i = 0; i < MIST_COUNT; i++) {
+      const isGroundMist = i < Math.floor(MIST_COUNT * 0.65);
+      const mat = new THREE.SpriteMaterial({
+        map: mistSpriteTex,
+        color: isGroundMist ? 0xe6f4fc : 0xf4fbff,
+        transparent: true,
+        opacity: isGroundMist ? 0.34 : 0.22,
+        depthWrite: false
+      });
+      const sprite = new THREE.Sprite(mat);
+
+      const baseX = (Math.random() - 0.5) * 46;
+      const baseZ = -26 + Math.random() * 44;
+      const terrainY = getTerrainHeightAt(baseX, baseZ);
+      const baseY = isGroundMist
+        ? Math.max(terrainY, -9.85) + 0.6 + Math.random() * 2.4
+        : 2.5 + Math.random() * 9.5;
+
+      const scaleW = isGroundMist ? (11 + Math.random() * 10) : (14 + Math.random() * 12);
+      const scaleH = isGroundMist ? (3.6 + Math.random() * 2.6) : (4.5 + Math.random() * 3.5);
+      sprite.scale.set(scaleW, scaleH, 1);
+      sprite.position.set(baseX, baseY, baseZ);
+      mistGroup.add(sprite);
+
+      coconutMistSprites.push({
+        sprite,
+        mat,
+        baseX,
+        baseY,
+        baseZ,
+        isGroundMist,
+        baseOpacity: isGroundMist ? 0.34 : 0.22,
+        driftSpeed: 0.45 + Math.random() * 0.75,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function updateCoconutMist(dt, t) {
+      if (!coconutSceneGroup.visible) return;
+      const windPush = activeWeather ? activeWeather.windX * 0.25 : 0;
+
+      for (let i = 0; i < coconutMistSprites.length; i++) {
+        const m = coconutMistSprites[i];
+        m.baseX += (m.driftSpeed + windPush) * dt;
+        if (m.baseX > 26) m.baseX = -26;
+        if (m.baseX < -26) m.baseX = 26;
+
+        const bob = Math.sin(t * 0.7 + m.phase) * (m.isGroundMist ? 0.18 : 0.35);
+        m.sprite.position.set(
+          m.baseX,
+          m.baseY + bob,
+          m.baseZ + Math.cos(t * 0.45 + m.phase) * 0.4
+        );
+
+        const weatherBoost = activeWeather ? 1.25 : 1.0;
+        const pulse = 0.85 + 0.15 * Math.sin(t * 0.9 + m.phase);
+        m.mat.opacity = Math.min(0.65, m.baseOpacity * pulse * weatherBoost);
+      }
+    }
+
+    // ==========================================
+    // 6. สลับโหมดฉาก (Butterflies <-> Coconuts <-> Stargaze)
     // ==========================================
     const btnModeButterflies = document.getElementById('btnModeButterflies');
     const btnModeCoconuts = document.getElementById('btnModeCoconuts');
+    const btnModeStargaze = document.getElementById('btnModeStargaze');
     const heroTitle = document.getElementById('heroTitle');
 
+    let savedHourBeforeStargaze = null;
+
     function switchMode(mode) {
+      const prevMode = currentMode;
       currentMode = mode;
+      if (!saveData.times[currentMode]) saveData.times[currentMode] = 0;
       audioEngine.setMode(mode);
       timerDisplay.textContent = formatDuration(saveData.times[currentMode]);
 
-      if (mode === 'butterflies') {
-        btnModeButterflies.classList.add('active');
-        btnModeCoconuts.classList.remove('active');
-        butterflySceneGroup.visible = true;
-        coconutSceneGroup.visible = false;
-        scene.fog.color.setHex(0x67c5f3);
-        renderer.setClearColor(0x67c5f3, 1);
-        heroTitle.innerHTML = 'Butterflies<br />Garden';
+      btnModeButterflies.classList.toggle('active', mode === 'butterflies');
+      btnModeCoconuts.classList.toggle('active', mode === 'coconuts');
+      btnModeStargaze.classList.toggle('active', mode === 'stargaze');
+
+      butterflySceneGroup.visible = (mode === 'butterflies');
+      coconutSceneGroup.visible = (mode === 'coconuts');
+      stargazeSceneGroup.visible = (mode === 'stargaze');
+
+      if (mode === 'stargaze') {
+        if (prevMode !== 'stargaze' && currentHour >= 6 && currentHour <= 18) {
+          savedHourBeforeStargaze = currentHour;
+          dayNightSlider.value = '22.5';
+          applyDayNightCycle(22.5);
+        }
+        heroTitle.innerHTML = 'Shooting Stars<br />& Twinkle';
       } else {
-        btnModeCoconuts.classList.add('active');
-        btnModeButterflies.classList.remove('active');
-        butterflySceneGroup.visible = false;
-        coconutSceneGroup.visible = true;
-        scene.fog.color.setHex(0x88d4f2);
-        renderer.setClearColor(0x88d4f2, 1);
-        heroTitle.innerHTML = 'Coconut<br />Watch';
+        if (prevMode === 'stargaze' && savedHourBeforeStargaze !== null) {
+          dayNightSlider.value = String(savedHourBeforeStargaze);
+          applyDayNightCycle(savedHourBeforeStargaze);
+          savedHourBeforeStargaze = null;
+        } else {
+          applyDayNightCycle(currentHour);
+        }
+        heroTitle.innerHTML = (mode === 'butterflies')
+          ? 'Butterflies<br />Garden'
+          : 'Coconut<br />Watch';
       }
 
       if (lbPanel.classList.contains('is-open')) {
@@ -2182,18 +2581,15 @@
 
     btnModeButterflies.addEventListener('click', () => switchMode('butterflies'));
     btnModeCoconuts.addEventListener('click', () => switchMode('coconuts'));
+    btnModeStargaze.addEventListener('click', () => switchMode('stargaze'));
 
     // ==========================================
     // 6B. ระบบอีเว้นพิเศษระหว่างรอ (ทุก 1 นาที - 1 ชั่วโมง)
-    // - พายุ/ฝนตก (10 แบบ)
-    // - ผีเสื้อสีแปลก (10 ชนิด)
-    // - สิ่งอื่นที่ไม่ใช่ผีเสื้อเข้ามา (10 อย่างแปลกใหม่)
     // ==========================================
     const eventBanner = document.getElementById('eventBanner');
     const eventCategoryBadge = document.getElementById('eventCategoryBadge');
     const eventBannerText = document.getElementById('eventBannerText');
     const specialEventCountEl = document.getElementById('specialEventCount');
-    const nextEventCountdownEl = document.getElementById('nextEventCountdown');
 
     const specialEventGroup = new THREE.Group();
     scene.add(specialEventGroup);
@@ -2217,7 +2613,6 @@
     rainPoints.visible = false;
     specialEventGroup.add(rainPoints);
 
-    // 10 อีเว้นพายุและฝนตก
     const WEATHER_EVENTS_10 = [
       { name: 'ฝนละอองสีเงิน (Silver Mist Rain)', sky: 0x7ab8d9, fog: 0x7ab8d9, rainOpacity: 0.42, windX: -2.5, fallSpeed: 16, lightIntensity: 1.25 },
       { name: 'พายุฝนฤดูร้อนห่าใหญ่ (Tropical Downpour)', sky: 0x456b85, fog: 0x456b85, rainOpacity: 0.78, windX: -6.5, fallSpeed: 28, lightIntensity: 0.85 },
@@ -2231,7 +2626,6 @@
       { name: 'พายุฝนกลีบดอกไม้ (Petal Monsoon Squall)', sky: 0x6ea8c7, fog: 0x6ea8c7, rainOpacity: 0.58, windX: -6.0, fallSpeed: 21, lightIntensity: 1.15 }
     ];
 
-    // 10 ผีเสื้อสีแปลก
     const RARE_BUTTERFLIES_10 = [
       { name: 'ผีเสื้อปีกแก้วเรืองแสง (Glass Prism Morpho)', c1: '#00f5d4', c2: '#72efdd', c3: '#ffffff' },
       { name: 'ผีเสื้อเนบิวลากาแล็กซี (Nebula Starlight)', c1: '#5e60ce', c2: '#ff70a6', c3: '#ffd670' },
@@ -2245,7 +2639,6 @@
       { name: 'ผีเสื้อจ้าวแสงเหนือ (Aurora Borealis Monarch)', c1: '#00bbf9', c2: '#9b5de5', c3: '#00f5d4' }
     ];
 
-    // 10 สิ่งอื่นที่ไม่ใช่ผีเสื้อเข้ามา (แปลกใหม่)
     const NON_BUTTERFLY_CREATURES_10 = [
       { id: 'jellyfish', name: 'แมงกะพรุนลอยฟ้าเรืองแสง (Sky Jellyfish)' },
       { id: 'origami_crane', name: 'นกกระเรียนกระดาษโอริกามิลอยลม (Origami Crane)' },
@@ -2268,7 +2661,6 @@
     let bannerHideTimeout = null;
 
     function getNextEventIntervalSeconds() {
-      // ทุก 1 นาที (60 วินาที) ถึง 1 ชั่วโมง (3600 วินาที)
       return 60 + Math.random() * (3600 - 60);
     }
 
@@ -2432,12 +2824,6 @@
 
     function updateSpecialEvents(dt, t) {
       nextEventInSeconds -= dt;
-      if (nextEventCountdownEl) {
-        const rem = Math.max(0, Math.ceil(nextEventInSeconds));
-        const mm = String(Math.floor(rem / 60)).padStart(2, '0');
-        const ss = String(rem % 60).padStart(2, '0');
-        nextEventCountdownEl.textContent = `${mm}:${ss}`;
-      }
       if (nextEventInSeconds <= 0) {
         triggerRandomSpecialEvent();
       }
@@ -2462,10 +2848,7 @@
           activeWeather = null;
           rainPoints.visible = false;
           rainMat.opacity = 0;
-          const baseColor = currentMode === 'butterflies' ? 0x67c5f3 : 0x88d4f2;
-          scene.fog.color.setHex(baseColor);
-          renderer.setClearColor(baseColor, 1);
-          dirLight.intensity = 1.6;
+          applyDayNightCycle(currentHour);
         }
       }
 
@@ -2499,6 +2882,417 @@
     }
 
     // ==========================================
+    // 6C. ระบบปรับเวลากลางวัน - กลางคืน & ปุ่มปิดข้อความกลางจอ
+    // ==========================================
+    const heroContent = document.getElementById('heroContent');
+    const heroTextToggle = document.getElementById('heroTextToggle');
+    const heroTextIcon = document.getElementById('heroTextIcon');
+    const heroTextLabel = document.getElementById('heroTextLabel');
+    let isHeroVisible = true;
+
+    heroTextToggle.addEventListener('click', () => {
+      isHeroVisible = !isHeroVisible;
+      heroContent.classList.toggle('is-hidden', !isHeroVisible);
+      heroTextToggle.setAttribute('aria-pressed', String(isHeroVisible));
+      heroTextIcon.textContent = isHeroVisible ? '👁️' : '🙈';
+      heroTextLabel.textContent = isHeroVisible ? 'แสดง' : 'ซ่อน';
+    });
+
+    const dayNightSlider = document.getElementById('dayNightSlider');
+    const dayNightIcon = document.getElementById('dayNightIcon');
+    const dayNightTimeText = document.getElementById('dayNightTimeText');
+
+    const starCount = 450;
+    const starGeo = new THREE.BufferGeometry();
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 180;
+      starPositions[i * 3 + 1] = 12 + Math.random() * 75;
+      starPositions[i * 3 + 2] = -40 - Math.random() * 90;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xfff8d6,
+      size: 0.45,
+      transparent: true,
+      opacity: 0.0
+    });
+    const starPoints = new THREE.Points(starGeo, starMat);
+    scene.add(starPoints);
+
+    let currentHour = 12.0;
+
+    function formatHourLabel(hourFloat) {
+      const totalMins = Math.round(hourFloat * 60) % (24 * 60);
+      const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+      const mm = String(totalMins % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function applyDayNightCycle(hourFloat) {
+      currentHour = hourFloat;
+      dayNightTimeText.textContent = formatHourLabel(hourFloat);
+
+      if (hourFloat >= 6 && hourFloat < 17) {
+        dayNightIcon.textContent = '☀️';
+      } else if ((hourFloat >= 5 && hourFloat < 6) || (hourFloat >= 17 && hourFloat < 19.5)) {
+        dayNightIcon.textContent = '🌅';
+      } else {
+        dayNightIcon.textContent = '🌙';
+      }
+
+      const rad = ((hourFloat - 6) / 24) * Math.PI * 2;
+      const sunHeight = Math.sin(rad);
+      const dayFactor = THREE.MathUtils.clamp((sunHeight + 0.25) / 1.25, 0, 1);
+      const twilightFactor = THREE.MathUtils.clamp(1 - Math.abs(sunHeight) * 2.8, 0, 1);
+
+      const daySkyHex = currentMode === 'butterflies' ? 0x67c5f3 : 0x88d4f2;
+      const daySkyColor = new THREE.Color(daySkyHex);
+      const sunsetColor = new THREE.Color(0xf48c5b);
+      const nightSkyColor = new THREE.Color(0x0b162c);
+
+      const skyColor = nightSkyColor.clone().lerp(daySkyColor, dayFactor);
+      if (twilightFactor > 0.05) {
+        skyColor.lerp(sunsetColor, twilightFactor * 0.55);
+      }
+
+      if (!activeWeather) {
+        scene.fog.color.copy(skyColor);
+        renderer.setClearColor(skyColor, 1);
+        dirLight.intensity = 0.28 + dayFactor * 1.35;
+      }
+
+      ambientLight.intensity = 0.45 + dayFactor * 0.9;
+      rimLight.intensity = 0.35 + (1 - dayFactor) * 0.55;
+
+      const sunAngle = ((hourFloat - 6) / 12) * Math.PI;
+      dirLight.position.set(Math.cos(sunAngle) * 32, Math.max(8, Math.sin(sunAngle) * 36), 24);
+      const dayLightColor = new THREE.Color(0xfff9eb);
+      const moonLightColor = new THREE.Color(0x7aa2f7);
+      dirLight.color.copy(moonLightColor).lerp(dayLightColor, dayFactor);
+      if (twilightFactor > 0.1) {
+        dirLight.color.lerp(new THREE.Color(0xff9e5e), twilightFactor * 0.6);
+      }
+
+      starMat.opacity = THREE.MathUtils.clamp((0.35 - dayFactor) * 2.6, 0, 0.92);
+    }
+
+    dayNightSlider.addEventListener('input', (e) => {
+      applyDayNightCycle(parseFloat(e.target.value));
+    });
+
+    applyDayNightCycle(12.0);
+
+    // ==========================================
+    // 6D. เสียง ASMR เลือกได้ & ฉากดูดาวตก - ดาวกระพริบ (ดูได้อย่างเดียว ทุก 1 นาที - 1 ชั่วโมง)
+    // ==========================================
+    asmrSelect.addEventListener('change', async (e) => {
+      const chosen = e.target.value;
+      if (!audioEngine.isEnabled && chosen !== 'scene') {
+        const enabled = await audioEngine.toggle();
+        soundToggle.setAttribute('aria-pressed', String(enabled));
+        soundToggle.classList.toggle('is-active-sound', enabled);
+        soundIcon.textContent = enabled ? '🔊' : '🔇';
+        soundLabel.textContent = enabled ? 'เสียงเปิดอยู่' : 'เสียงผ่อนคลาย';
+      }
+      audioEngine.setAsmrPreset(chosen);
+    });
+
+    const meteorSeenCreditsVal = document.getElementById('meteorSeenCreditsVal');
+    let meteorSeenCount = 0;
+
+    function getRandomMeteorIntervalSeconds() {
+      return 60 + Math.random() * (3600 - 60);
+    }
+
+    let nextMeteorTimer = getRandomMeteorIntervalSeconds();
+
+    const stargazeRidgeGeo = new THREE.PlaneGeometry(140, 26, 80, 12);
+    const sgPos = stargazeRidgeGeo.attributes.position;
+    for (let i = 0; i < sgPos.count; i++) {
+      const x = sgPos.getX(i);
+      const y = sgPos.getY(i);
+      const hill = Math.sin(x * 0.08) * 2.4 + Math.cos(x * 0.19 + 1.1) * 1.1;
+      sgPos.setY(i, y + hill);
+    }
+    stargazeRidgeGeo.computeVertexNormals();
+    const stargazeRidgeMat = new THREE.MeshStandardMaterial({
+      color: 0x091326,
+      roughness: 0.95,
+      metalness: 0.05
+    });
+    const stargazeRidgeMesh = new THREE.Mesh(stargazeRidgeGeo, stargazeRidgeMat);
+    stargazeRidgeMesh.position.set(0, -18, -28);
+    stargazeSceneGroup.add(stargazeRidgeMesh);
+
+    function createTwinkleGlowTexture() {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const cx = size / 2;
+
+      const grad = ctx.createRadialGradient(cx, cx, 0, cx, cx, cx);
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      grad.addColorStop(0.22, 'rgba(235, 248, 255, 0.85)');
+      grad.addColorStop(0.55, 'rgba(165, 215, 255, 0.25)');
+      grad.addColorStop(1.0, 'rgba(165, 215, 255, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, 12); ctx.lineTo(cx, size - 12);
+      ctx.moveTo(12, cx); ctx.lineTo(size - 12, cx);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const twinkleGlowTex = createTwinkleGlowTexture();
+    const ambientTwinkles = [];
+    const starPalette = [0xffffff, 0xfff3c4, 0xcaf0f8, 0xffd6e0, 0xbde0fe];
+
+    const cosmicDust = [];
+    for (let i = 0; i < 36; i++) {
+      const dustMat = new THREE.SpriteMaterial({
+        map: twinkleGlowTex,
+        color: starPalette[i % starPalette.length],
+        transparent: true,
+        opacity: 0.14,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const dust = new THREE.Sprite(dustMat);
+      const s = 2.8 + Math.random() * 4.2;
+      dust.scale.set(s, s, 1);
+      dust.position.set(
+        (Math.random() - 0.5) * 80,
+        -4 + Math.random() * 34,
+        -18 - Math.random() * 28
+      );
+      stargazeSceneGroup.add(dust);
+      cosmicDust.push({
+        sprite: dust,
+        mat: dustMat,
+        baseOpacity: 0.12 + Math.random() * 0.12,
+        speed: 0.4 + Math.random() * 0.7,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    const TWINKLE_COUNT = isMobile ? 75 : 125;
+    for (let i = 0; i < TWINKLE_COUNT; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: twinkleGlowTex,
+        color: starPalette[i % starPalette.length],
+        transparent: true,
+        opacity: 0.2,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sprite = new THREE.Sprite(mat);
+      const baseScale = 0.55 + Math.random() * 1.5;
+      sprite.scale.setScalar(baseScale);
+      sprite.position.set(
+        (Math.random() - 0.5) * 72,
+        -6 + Math.random() * 34,
+        -12 - Math.random() * 32
+      );
+      stargazeSceneGroup.add(sprite);
+
+      ambientTwinkles.push({
+        sprite,
+        mat,
+        baseScale,
+        speed: 1.2 + Math.random() * 2.8,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    const baseMeteorTailGeo = new THREE.ConeGeometry(0.18, 13.5, 12, 1, true);
+    baseMeteorTailGeo.translate(0, 6.75, 0);
+    baseMeteorTailGeo.rotateZ(-Math.PI / 2);
+
+    const activeMeteors = [];
+    const meteorSparks = [];
+
+    function spawnSpark(x, y, z, vx, vy, colorHex) {
+      const mat = new THREE.SpriteMaterial({
+        map: twinkleGlowTex,
+        color: colorHex,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sp = new THREE.Sprite(mat);
+      const size = 0.22 + Math.random() * 0.35;
+      sp.scale.setScalar(size);
+      sp.position.set(x, y, z);
+      stargazeSceneGroup.add(sp);
+      meteorSparks.push({
+        sprite: sp,
+        mat,
+        vx: vx + (Math.random() - 0.5) * 2.2,
+        vy: vy + (Math.random() - 0.5) * 2.2,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8
+      });
+    }
+
+    function spawnShootingStar() {
+      const group = new THREE.Group();
+      const tint = starPalette[Math.floor(Math.random() * starPalette.length)];
+
+      const haloMat = new THREE.SpriteMaterial({
+        map: twinkleGlowTex,
+        color: tint,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const halo = new THREE.Sprite(haloMat);
+      halo.scale.setScalar(3.4);
+      group.add(halo);
+
+      const headMat = new THREE.SpriteMaterial({
+        map: twinkleGlowTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const head = new THREE.Sprite(headMat);
+      head.scale.setScalar(2.0);
+      group.add(head);
+
+      const tailMat = new THREE.MeshBasicMaterial({
+        color: tint,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const tailMesh = new THREE.Mesh(baseMeteorTailGeo, tailMat);
+      group.add(tailMesh);
+
+      const startX = -18 + Math.random() * 36;
+      const startY = 14 + Math.random() * 8;
+      const startZ = -8 - Math.random() * 16;
+
+      const goRight = Math.random() > 0.35;
+      const angle = goRight
+        ? (-Math.PI * 0.20 - Math.random() * 0.14)
+        : (-Math.PI * 0.80 + Math.random() * 0.14);
+      const speed = 15 + Math.random() * 8;
+
+      const vx = Math.cos(angle) * speed;
+      const vy = Math.sin(angle) * speed;
+      tailMesh.rotation.z = Math.atan2(-vy, -vx);
+
+      group.position.set(startX, startY, startZ);
+      stargazeSceneGroup.add(group);
+
+      const duration = 1.65 + Math.random() * 0.55;
+      activeMeteors.push({
+        group,
+        headMat,
+        haloMat,
+        tailMat,
+        tint,
+        vx,
+        vy,
+        sparkAcc: 0,
+        life: duration,
+        maxLife: duration
+      });
+
+      meteorSeenCount += 1;
+      if (meteorSeenCreditsVal) {
+        meteorSeenCreditsVal.textContent = String(meteorSeenCount);
+      }
+    }
+
+    function updateStargazeScene(dt, t) {
+      for (let i = 0; i < cosmicDust.length; i++) {
+        const d = cosmicDust[i];
+        d.mat.opacity = d.baseOpacity * (0.7 + 0.3 * Math.sin(t * d.speed + d.phase));
+      }
+
+      for (let i = 0; i < ambientTwinkles.length; i++) {
+        const st = ambientTwinkles[i];
+        const wave = 0.5 + 0.5 * Math.sin(t * st.speed + st.phase);
+        const pulse = Math.pow(wave, 1.8);
+        st.mat.opacity = 0.15 + pulse * 0.85;
+        st.sprite.scale.setScalar(st.baseScale * (0.75 + pulse * 0.55));
+      }
+
+      for (let i = activeMeteors.length - 1; i >= 0; i--) {
+        const m = activeMeteors[i];
+        m.life -= dt;
+        m.group.position.x += m.vx * dt;
+        m.group.position.y += m.vy * dt;
+
+        m.sparkAcc += dt;
+        while (m.sparkAcc >= 0.04) {
+          m.sparkAcc -= 0.04;
+          spawnSpark(
+            m.group.position.x - m.vx * 0.04,
+            m.group.position.y - m.vy * 0.04,
+            m.group.position.z,
+            -m.vx * 0.12,
+            -m.vy * 0.12,
+            m.tint
+          );
+        }
+
+        const progress = 1 - THREE.MathUtils.clamp(m.life / m.maxLife, 0, 1);
+        const fadeOut = progress > 0.65 ? THREE.MathUtils.clamp((1 - progress) / 0.35, 0, 1) : 1;
+        m.headMat.opacity = fadeOut;
+        m.haloMat.opacity = fadeOut * 0.65;
+        m.tailMat.opacity = fadeOut * 0.85;
+
+        if (m.life <= 0) {
+          stargazeSceneGroup.remove(m.group);
+          m.headMat.dispose();
+          m.haloMat.dispose();
+          m.tailMat.dispose();
+          activeMeteors.splice(i, 1);
+        }
+      }
+
+      for (let i = meteorSparks.length - 1; i >= 0; i--) {
+        const sp = meteorSparks[i];
+        sp.life -= dt;
+        sp.sprite.position.x += sp.vx * dt;
+        sp.sprite.position.y += sp.vy * dt;
+        sp.mat.opacity = Math.max(0, (sp.life / sp.maxLife) * 0.9);
+        sp.sprite.scale.multiplyScalar(0.96);
+
+        if (sp.life <= 0) {
+          stargazeSceneGroup.remove(sp.sprite);
+          sp.mat.dispose();
+          meteorSparks.splice(i, 1);
+        }
+      }
+
+      if (currentMode === 'stargaze') {
+        camera.position.x += (pointer.x * 3.2 - camera.position.x) * 0.04;
+        camera.position.y += (pointer.y * 2.2 - camera.position.y) * 0.04;
+        camera.position.z += (28 - camera.position.z) * 0.04;
+        camera.lookAt(0, 1.5, 0);
+      }
+    }
+
+    // ==========================================
     // 7. Animation Loop หลัก
     // ==========================================
     const pointer = { x: 0, y: 0 };
@@ -2519,6 +3313,14 @@
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
+
+      // นับถอยหลังดาวตกทุก 1 นาที - 1 ชั่วโมง อย่างต่อเนื่อง
+      nextMeteorTimer -= dt;
+      if (nextMeteorTimer <= 0) {
+        spawnShootingStar();
+        nextMeteorTimer = getRandomMeteorIntervalSeconds();
+      }
+
 
       if (currentMode === 'butterflies') {
         for (let i = 0; i < butterflies.length; i++) {
@@ -2548,7 +3350,7 @@
         camera.position.y += (pointer.y * 2.5 - camera.position.y) * 0.04;
         camera.position.z += (28 - camera.position.z) * 0.04;
         camera.lookAt(0, 0, 0);
-      } else {
+      } else if (currentMode === 'coconuts') {
         treeCrowns.forEach((crown, idx) => {
           crown.rotation.z = Math.sin(t * 1.05 + idx) * 0.038;
           crown.rotation.x = Math.cos(t * 0.85 + idx) * 0.028;
@@ -2667,6 +3469,8 @@
         camera.lookAt(0, -1.5, 0);
       }
 
+      updateStargazeScene(dt, t);
+      updateCoconutMist(dt, t);
       updateSpecialEvents(dt, t);
       renderer.render(scene, camera);
     }
